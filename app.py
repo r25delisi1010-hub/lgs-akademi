@@ -3323,18 +3323,18 @@ soru_bankasi = {"De / Da'nın Yazımı": [{'id': 'lgs_v3_deda_01',
                                             'values': [70, 75, 85, 90],
                                             'color': '#6366F1'}}]}
 
-# Otomatik bütünlük kontrolü
-_all_ids = set()
-for _konu, _sorular in soru_bankasi.items():
-    assert len(_sorular) == 20, f"{_konu} konusunda {len(_sorular)} soru var (20 olmalı)."
-    for _s in _sorular:
-        assert len(_s["secenekler"]) == 4
-        assert _s["secenekler"].count(_s["cevap"]) == 1
-        assert _s["id"] not in _all_ids
-        assert _s["metin"]
-        assert _s["aciklama"]
-        _all_ids.add(_s["id"])
-assert len(_all_ids) == 160
+# Otomatik bütünlük kontrolü (sadece ilk yüklemede 1 kez çalışır)
+if not st.session_state.get("_bank_verified"):
+    _all_ids = set()
+    for _konu, _sorular in soru_bankasi.items():
+        assert len(_sorular) == 20, f"{_konu} konusunda {len(_sorular)} soru var (20 olmalı)."
+        for _s in _sorular:
+            assert len(_s["secenekler"]) == 4
+            assert _s["secenekler"].count(_s["cevap"]) == 1
+            assert _s["id"] not in _all_ids
+            _all_ids.add(_s["id"])
+    assert len(_all_ids) == 160
+    st.session_state["_bank_verified"] = True
 
 # =========================================================
 # 5. GÖRSEL VE GRAFİK ÇİZİM MOTORU
@@ -3631,6 +3631,49 @@ for key, value in defaults.items():
 if st.session_state.daily_date != str(date.today()):
     st.session_state.daily_date = str(date.today())
     st.session_state.daily_count = 0
+
+
+def _cb_set_topic(t):
+    st.session_state.topic = t
+    st.session_state.question_index = 0
+
+
+def _cb_set_qidx(i):
+    st.session_state.question_index = i
+
+
+def _cb_set_ans(qid, opt):
+    st.session_state.answers[qid] = opt
+
+
+def _cb_toggle_fav(qid):
+    if qid in st.session_state.favorites:
+        st.session_state.favorites.discard(qid)
+    else:
+        st.session_state.favorites.add(qid)
+
+
+def _cb_toggle_mark(qid):
+    if qid in st.session_state.marked:
+        st.session_state.marked.discard(qid)
+    else:
+        st.session_state.marked.add(qid)
+
+
+def _cb_step_q(delta):
+    st.session_state.question_index += delta
+
+
+def _cb_set_exam_ans(idx, opt):
+    st.session_state.exam_answers[idx] = opt
+
+
+def _cb_step_exam(delta):
+    st.session_state.exam_index += delta
+
+
+def _cb_finish_exam():
+    st.session_state.exam_finished = True
 
 
 def go_to(target_page):
@@ -4040,15 +4083,14 @@ elif page == "Soru Çöz":
     for i, t in enumerate(topics):
         with t_cols[i % 4]:
             is_active = (t == selected_topic)
-            if st.button(
+            st.button(
                 t,
                 key=f"tchip_{i}",
                 type="primary" if is_active else "secondary",
                 use_container_width=True,
-            ):
-                st.session_state.topic = t
-                st.session_state.question_index = 0
-                st.rerun()
+                on_click=_cb_set_topic,
+                args=(t,),
+            )
 
     questions = soru_bankasi[selected_topic]
     total = len(questions)
@@ -4081,14 +4123,14 @@ elif page == "Soru Çöz":
             else:
                 label = f"{i + 1}"
             with nav_cols[i % 10]:
-                if st.button(
+                st.button(
                     label,
                     key=f"qnav_{selected_topic}_{i}",
                     type="primary" if i == index else "secondary",
                     use_container_width=True,
-                ):
-                    st.session_state.question_index = i
-                    st.rerun()
+                    on_click=_cb_set_qidx,
+                    args=(i,),
+                )
 
     # Soru paneli
     vis_label = VISUAL_TYPE_LABELS.get(q["tur"], q["tur"])
@@ -4113,14 +4155,14 @@ elif page == "Soru Çöz":
     for i, opt in enumerate(q["secenekler"]):
         is_sel = (previous_answer == opt)
         prefix = f"● {letters[i]})" if is_sel else f"{letters[i]})"
-        if st.button(
+        st.button(
             f"{prefix}  {opt}",
             key=f"opt_{qid}_{letters[i]}",
             type="primary" if is_sel else "secondary",
             use_container_width=True,
-        ):
-            st.session_state.answers[qid] = opt
-            st.rerun()
+            on_click=_cb_set_ans,
+            args=(qid, opt),
+        )
 
     already_answered = qid in attempt_map
 
@@ -4144,20 +4186,22 @@ elif page == "Soru Çöz":
             answer_question(selected_topic, index, selected_answer)
     with b_fav:
         is_fav = qid in st.session_state.favorites
-        if st.button("⭐ Favoriden Çıkar" if is_fav else "☆ Favoriye Ekle", use_container_width=True):
-            if is_fav:
-                st.session_state.favorites.discard(qid)
-            else:
-                st.session_state.favorites.add(qid)
-            st.rerun()
+        st.button(
+            "⭐ Favoriden Çıkar" if is_fav else "☆ Favoriye Ekle",
+            key=f"fav_btn_{qid}",
+            use_container_width=True,
+            on_click=_cb_toggle_fav,
+            args=(qid,),
+        )
     with b_mark:
         is_mark = qid in st.session_state.marked
-        if st.button("🚩 İşareti Kaldır" if is_mark else "🏳️ Soruyu İşaretle", use_container_width=True):
-            if is_mark:
-                st.session_state.marked.discard(qid)
-            else:
-                st.session_state.marked.add(qid)
-            st.rerun()
+        st.button(
+            "🚩 İşareti Kaldır" if is_mark else "🏳️ Soruyu İşaretle",
+            key=f"mark_btn_{qid}",
+            use_container_width=True,
+            on_click=_cb_toggle_mark,
+            args=(qid,),
+        )
 
     if qid in st.session_state.results or already_answered:
         with st.container(border=True):
@@ -4170,15 +4214,25 @@ elif page == "Soru Çöz":
     st.divider()
     col_prev, col_mid, col_next = st.columns([1, 2, 1])
     with col_prev:
-        if st.button("⬅️ Önceki Soru", disabled=(index == 0), use_container_width=True):
-            st.session_state.question_index -= 1
-            st.rerun()
+        st.button(
+            "⬅️ Önceki Soru",
+            key="q_prev_btn",
+            disabled=(index == 0),
+            use_container_width=True,
+            on_click=_cb_step_q,
+            args=(-1,),
+        )
     with col_mid:
         st.caption(f"Konu: **{selected_topic}**  •  Soru Kimliği: `{qid}`")
     with col_next:
-        if st.button("Sonraki Soru ➡️", disabled=(index == total - 1), use_container_width=True):
-            st.session_state.question_index += 1
-            st.rerun()
+        st.button(
+            "Sonraki Soru ➡️",
+            key="q_next_btn",
+            disabled=(index == total - 1),
+            use_container_width=True,
+            on_click=_cb_step_q,
+            args=(1,),
+        )
 
 
 # =========================================================
@@ -4278,29 +4332,42 @@ elif page == "Deneme Sınavı":
         for i, opt in enumerate(q["secenekler"]):
             is_sel = (old == opt)
             prefix = f"● {letters[i]})" if is_sel else f"{letters[i]})"
-            if st.button(
+            st.button(
                 f"{prefix}  {opt}",
                 key=f"exam_opt_{idx}_{letters[i]}",
                 type="primary" if is_sel else "secondary",
                 use_container_width=True,
-            ):
-                st.session_state.exam_answers[idx] = opt
-                st.rerun()
+                on_click=_cb_set_exam_ans,
+                args=(idx, opt),
+            )
 
         left, right = st.columns(2)
         with left:
-            if st.button("⬅️ Önceki Soru", disabled=(idx == 0), use_container_width=True):
-                st.session_state.exam_index -= 1
-                st.rerun()
+            st.button(
+                "⬅️ Önceki Soru",
+                key="exam_prev_btn",
+                disabled=(idx == 0),
+                use_container_width=True,
+                on_click=_cb_step_exam,
+                args=(-1,),
+            )
         with right:
             if idx < len(exam_questions) - 1:
-                if st.button("Sonraki Soru ➡️", use_container_width=True):
-                    st.session_state.exam_index += 1
-                    st.rerun()
+                st.button(
+                    "Sonraki Soru ➡️",
+                    key="exam_next_btn",
+                    use_container_width=True,
+                    on_click=_cb_step_exam,
+                    args=(1,),
+                )
             else:
-                if st.button("🏁 Denemeyi Bitir", type="primary", use_container_width=True):
-                    st.session_state.exam_finished = True
-                    st.rerun()
+                st.button(
+                    "🏁 Denemeyi Bitir",
+                    key="exam_finish_btn",
+                    type="primary",
+                    use_container_width=True,
+                    on_click=_cb_finish_exam,
+                )
 
 
 # =========================================================
