@@ -45,12 +45,6 @@ ders_ikonlari = {
 
 HARFLER = "ABCDEFGH"
 
-toplam_soru = sum(
-    len(sorular)
-    for konular in SORULAR.values()
-    for sorular in konular.values()
-)
-
 
 def ders_soru_sayisi(ders):
     return sum(len(s) for s in SORULAR.get(ders, {}).values())
@@ -60,7 +54,7 @@ def ders_soru_sayisi(ders):
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+@import url('https://googleapis.com');
 
 .stApp {
     background:#F3F6FC;
@@ -319,15 +313,12 @@ def soru_degistir(yeni_index):
 
 
 def soru_kimligi(ders, konu, index):
-    # Türkçe için eski kimlik biçimi korunur; öğrencilerin ilerlemesi bozulmaz.
     konu_sirasi = list(SORULAR[ders].keys()).index(konu)
     onek = "lgs_v2" if ders == "Türkçe" else f"lgs_{ders}"
     return f"{onek}_{konu_sirasi}_{index + 1}"
 
 
 def secenek_sirasi(qid):
-    # Şıkları her öğrenci için karışık ama sabit sıraya koyar.
-    # sira[g] = g. görünen şıkkın, listedeki gerçek numarası
     sira = list(range(4))
     random.Random(f"{qid}:{st.session_state.user_id}").shuffle(sira)
     return sira
@@ -406,147 +397,133 @@ def soru_goster(ders, konu, index):
                     ).execute()
 
                     st.session_state.kontrol_edilenler[qid] = True
-                    st.session_state.soru_sonuc[qid] = {
-                        "dogru": dogru_mu,
-                        "yeni_kayit": sonuc.data is True
-                    }
-                    st.rerun()
+st.session_state.soru_sonuc[qid] = {
+"dogru": dogru_mu,
+"yeni_kayit": sonuc.data is True
+}
+st.rerun()
+except Exception as e:
+st.error("Cevap kaydedilemedi.")
+st.code(f"{type(e).name}: {str(e)[:400]}")
+else:
+sonuc = st.session_state.soru_sonuc.get(qid, {})
+st.divider()
+if sonuc.get("dogru"):
+if sonuc.get("yeni_kayit"):
+st.success("🎉 Harika! Doğru cevap! +10 puan")
+else:
+st.success("🎉 Doğru cevap!")
+st.info("Bu soruyu daha önce çözdüğün için tekrar puan kazanmadın.")
+else:
+g = sira.index(dogru_index)
+st.error(f"❌ Yanlış cevap. Doğru cevap: {HARFLER[g]}) {secenekler[dogru_index]}")
+st.info(aciklama)
+st.divider()
+onceki_kol, bosluk, sonraki_kol = st.columns([1, 1, 1])
+with onceki_kol:
+st.button(
+"⬅️ Önceki Soru",
+key=f"onceki_{qid}",
+disabled=index == 0,
+use_container_width=True,
+on_click=soru_degistir,
+args=(index - 1,)
+)
+with sonraki_kol:
+st.button(
+"Sonraki Soru ➡️",
+key=f"sonraki_{qid}",
+disabled=index == len(sorular) - 1,
+use_container_width=True,
+on_click=soru_degistir,
+args=(index + 1,)
+)
 
-                except Exception as e:
-                    st.error("Cevap kaydedilemedi.")
-                    st.code(f"{type(e).__name__}: {str(e)[:400]}")
+---------------- GÖRSELLER ----------------
 
-    else:
-        sonuc = st.session_state.soru_sonuc.get(qid, {})
+GORSEL_DE = """Cümle:
 
-        st.divider()
+Annem de babam da bugün gelecek.Cümledeki bağlaçları incele."""
+GORSEL_KI = """Örnekler:SözcükYazımEvdekiBitişikDuydum kiAyrıSeninkiBitişik"""
+GORSEL_BUYUK = """Tarih bilgisi29 Ekim 1923Cumhuriyet'in ilan edildiği tarih"""
+GORSEL_SAYI = """Sıra sayılarıSayıYazılışı11'inci22'nci33'üncü"""
 
-        if sonuc.get("dogru"):
-            if sonuc.get("yeni_kayit"):
-                st.success("🎉 Harika! Doğru cevap! +10 puan")
-            else:
-                st.success("🎉 Doğru cevap!")
-                st.info("Bu soruyu daha önce çözdüğün için tekrar puan kazanmadın.")
-        else:
-            g = sira.index(dogru_index)
-            st.error(f"❌ Yanlış cevap. Doğru cevap: {HARFLER[g]}) {secenekler[dogru_index]}")
-
-        st.info(aciklama)
-
-    st.divider()
-
-    onceki_kol, bosluk, sonraki_kol = st.columns([1, 1, 1])
-
-    with onceki_kol:
-        st.button(
-            "⬅️ Önceki Soru",
-            key=f"onceki_{qid}",
-            disabled=index == 0,
-            use_container_width=True,
-            on_click=soru_degistir,
-            args=(index - 1,)
-        )
-
-    with sonraki_kol:
-        st.button(
-            "Sonraki Soru ➡️",
-            key=f"sonraki_{qid}",
-            disabled=index == len(sorular) - 1,
-            use_container_width=True,
-            on_click=soru_degistir,
-            args=(index + 1,)
-        )
-# ---------------- GÖRSELLER ----------------
-# Bir sorunun 5. elemanı olarak eklenir.
-# HTML ise "<" ile başlar, resim ise dosya yolu ya da https adresi yazılır.
-# Örnek: ("Soru?", ["a", "b", "c", "d"], 1, "Açıklama", "assets/sekil1.png")
-
-GORSEL_DE = """<div style="background:white;padding:15px;border-radius:12px;border:1px solid #dce5f3"><b>Cümle:</b><br><br><span style="font-size:20px;color:#1555b5">Annem de babam da bugün gelecek.</span><hr><small>Cümledeki bağlaçları incele.</small></div>"""
-
-GORSEL_KI = """<div style="background:white;padding:15px;border-radius:12px;border:1px solid #dce5f3"><b>Örnekler:</b><table style="width:100%;border-collapse:collapse"><tr><th style="padding:8px;border:1px solid #ddd">Sözcük</th><th style="padding:8px;border:1px solid #ddd">Yazım</th></tr><tr><td style="padding:8px;border:1px solid #ddd">Evdeki</td><td style="padding:8px;border:1px solid #ddd">Bitişik</td></tr><tr><td style="padding:8px;border:1px solid #ddd">Duydum ki</td><td style="padding:8px;border:1px solid #ddd">Ayrı</td></tr><tr><td style="padding:8px;border:1px solid #ddd">Seninki</td><td style="padding:8px;border:1px solid #ddd">Bitişik</td></tr></table></div>"""
-
-GORSEL_BUYUK = """<div style="background:white;padding:15px;border-radius:12px;border:1px solid #dce5f3"><b>Tarih bilgisi</b><div style="font-size:24px;color:#1555b5;text-align:center;padding:15px">29 Ekim 1923</div><p style="text-align:center">Cumhuriyet'in ilan edildiği tarih</p></div>"""
-
-GORSEL_SAYI = """<div style="background:white;padding:15px;border-radius:12px;border:1px solid #dce5f3"><b>Sıra sayıları</b><table style="width:100%;border-collapse:collapse"><tr><th style="padding:8px;border:1px solid #ddd">Sayı</th><th style="padding:8px;border:1px solid #ddd">Yazılışı</th></tr><tr><td style="padding:8px;border:1px solid #ddd">1</td><td style="padding:8px;border:1px solid #ddd">1'inci</td></tr><tr><td style="padding:8px;border:1px solid #ddd">2</td><td style="padding:8px;border:1px solid #ddd">2'nci</td></tr><tr><td style="padding:8px;border:1px solid #ddd">3</td><td style="padding:8px;border:1px solid #ddd">3'üncü</td></tr></table></div>"""
-
-
-# ---------------- SORU BANKASI ----------------
-# SORULAR[ders][konu] = [ (soru, [4 şık], doğru_şık_numarası, açıklama), ... ]
-# Doğru şık numarası 0'dan başlar: 0 = ilk şık, 1 = ikinci şık...
-# Yeni ders eklemek için "Matematik": {...} satırını SORULAR'a eklemen yeterli.
+---------------- SORU BANKASI ----------------
 
 SORULAR = {
-    "Türkçe": {
+"Türkçe": {
+"De / Da'nın Yazımı": [
+("Aşağıdaki cümlelerin hangisinde de bağlacı doğru yazılmıştır?", ["Bende seninle geleceğim.", "Ben de seninle geleceğim.", "Ev de kimse yok.", "Kitap ta masada."], 1, "Bağlaç olan de ayrı yazılır."),
+("Hangi cümlede -de bulunma eki kullanılmıştır?", ["Ben de geldim.", "Sen de biliyorsun.", "Evde kimse yok.", "O da gelecek."], 2, "Evde sözcüğündeki -de bulunma hâl ekidir ve bitişik yazılır."),
+("Hangi cümlede yazım yanlışı vardır?", ["Bahçede oyun oynadık.", "Ben de kitap aldım.", "Sende bizimle gel.", "Okulda tören vardı."], 2, "Buradaki de bağlaçtır: Sen de şeklinde ayrı yazılmalıdır."),
+("Hangi cümlede de'nin yazımı doğrudur?", ["Kitap da masada duruyor.", "Sınıf ta kimse yok.", "Ayşe'de bizimle geldi.", "Benimde kalemim var."], 0, "Kitap da ifadesindeki de bağlaçtır ve ayrı yazılır."),
+("Aşağıdaki cümlelerin hangisinde de ayrı yazılmalıdır?", ["Çantada kalem var.", "Sokakta yürüdük.", "Sen de haklısın.", "Masada defter var."], 2, "Sen de ifadesinde de bağlaçtır."),
+("'Evdeki hesap çarşıya uymaz.' cümlesindeki de nasıl yazılmıştır?", ["Bağlaç olarak ayrı", "Bulunma eki olarak bitişik", "Yanlış yazılmış", "Soru eki olarak"], 1, "Evdeki sözcüğünde bulunma eki vardır ve bitişik yazılır."),
+("Hangi seçenekte de bağlaç olarak kullanılmıştır?", ["Okulda bekledim.", "Bahçede oynadık.", "Ben de geleceğim.", "Evde oturuyorum."], 2, "Ben de ifadesinde de, cümleye ekleme anlamı katan bağlaçtır."),
+("Hangi cümlede yazım yanlışı yoktur?", ["Sende bunu biliyorsun.", "Kitap ta çok güzeldi.", "Bahçede çiçekler açmış.", "Bizimde evimiz var."], 2, "Bahçede sözcüğündeki -de bulunma ekidir ve bitişik yazılmıştır."),
+("'Ben de sınava hazırlanıyorum.' cümlesinde de'nin görevi nedir?", ["Bulunma eki", "Bağlaç", "Yapım eki", "Çoğul eki"], 1, "Ben de ifadesinde de bağlaçtır ve ayrı yazılır."),
+("Hangi cümlede de bitişik yazılmalıdır?", ["O da gelecek.", "Sen de oku.", "Sınıfta öğrenciler var.", "Ben de gördüm."], 2, "Sınıfta sözcüğündeki -ta bulunma hâl ekidir."),
+("Aşağıdaki cümlelerden hangisi doğrudur?", ["Bende seni bekledim.", "Ben de seni bekledim.", "Ben'de seni bekledim.", "Ben de' seni bekledim."], 1, "Bağlaç olan de ayrı yazılır."),
+("Hangi cümlede de'nin yazımı yanlıştır?", ["Evde yemek yaptık.", "Ben de katıldım.", "Okul da tören var.", "Parkta yürüdük."], 2, "Okulda bulunma anlamındadır; bitişik yazılmalıdır."),
+("'Annem de babam da geldi.' cümlesinde kaç tane de bağlacı vardır?", ["1", "2", "3", "4"], 1, "Annem de ve babam da ifadelerinde iki ayrı bağlaç vardır.", GORSEL_DE),
+("Hangi cümlede de çıkarıldığında cümlenin anlamı bozulmaz?", ["Evde oturuyorum.", "Bahçede oynadım.", "Ben de geldim.", "Okulda kaldım."], 2, "Bağlaç olan de çıkarıldığında cümlenin temel anlamı korunur."),
+("Hangi seçenekte bağlaç olan de yanlış yazılmıştır?", ["Sen de gel.", "O da biliyor.", "Bizde katılacağız.", "Ben de gördüm."], 2, "Biz de şeklinde ayrı yazılmalıdır."),
+("Aşağıdaki cümlelerin hangisinde bulunma eki vardır?", ["Ali de geldi.", "Kitap da güzeldi.", "Masada telefon var.", "Ben de okudum."], 2, "Masada sözcüğündeki -da bulunma ekidir."),
+("Hangi cümlede de'nin yazımı doğrudur?", ["Arkadaşımda gelecek.", "Arkadaşım da gelecek.", "Arkadaşım da' gelecek.", "Arkadaşım-da gelecek."], 1, "Burada de bağlaçtır ve ayrı yazılır."),
+("'Çocuklar okulda bekliyor.' cümlesindeki -da hangi anlamı verir?", ["Ayrılma", "Bulunma", "Yönelme", "Belirtme"], 1, "Okulda sözcüğü bulunma anlamı taşır."),
+("Hangi cümlede de ayrı yazılması gerekir?", ["Dolapta kıyafet var.", "Yolda araba gördüm.", "Kardeşim de gelecek.", "Bahçede top oynadık."], 2, "Kardeşim de ifadesinde de bağlaçtır."),
+("Aşağıdaki cümlelerin hangisinde yazım yanlışı yoktur?", ["Bende kitap okuyacağım.", "Sınıf da sessizdi.", "O da bizimle gelecek.", "Ev de kimse yok."], 2, "O da ifadesindeki de bağlaç olduğu için ayrı yazılır."),
+],
+"Ki'nin Yazımı": [
+("Aşağıdakilerden hangisi doğru yazılmıştır?", ["Duydumki gelmişsin.", "Evde ki kitap benim.", "Biliyorum ki başaracaksın.", "Hal buki çok kolaydı."], 2, "Bağlaç olan ki ayrı yazılır."),
+("Hangisinde ki bitişik yazılmalıdır?", ["Öyle ki şaşırdım.", "Yarınki sınav zor.", "Dedi ki gelmeyecek.", "İnanıyorum ki başarır."], 1, "Sıfat yapan -ki eki bitişik yazılır."),
+("Hangi cümlede yazım yanlışı vardır?", ["Dünkü maç güzeldi.", "Belli ki yorulmuşsun.", "Evdeki hesap tutmadı.", "Anladımki haklısın."], 3, "Anladım ki şeklinde ayrı yazılmalıdır."),
+("Hangi sözcükte ki eki bitişik yazılmıştır?", ["Demek ki", "Öyle ki", "Sınıftaki", "Bilirim ki"], 2, "Sınıftaki sözcüğünde -ki ektir ve bitişik yazılır."),
+("Hangi cümlede ki ayrı yazılmalıdır?", ["Masadaki kalem", "Duvardaki saat", "Öyle güzel ki", "Bugünkü ders"], 2, "Öyle ki ifadesinde ki bağlaçtır."),
+("'Benimki daha yeni.' cümlesindeki ki nedir?", ["Bağlaç", "İlgi zamiri", "Soru eki", "Bulunma eki"], 1, "Benimki sözcüğündeki -ki ilgi zamiridir ve bitişik yazılır."),
+("Hangisinin yazımı doğrudur?", ["Oysaki", "Oysa ki", "Madem ki", "Halbuki değil"], 0, "Oysaki kalıplaşmış bağlaçtır ve bitişik yazılır."),
+("Hangi cümlede ki yanlış yazılmıştır?", ["Sanki beni gördü.", "Evdeki eşyalar eski.", "Duydum ki taşınmışsın.", "Öyleki çok şaşırdım."], 3, "Öyle ki şeklinde ayrı yazılmalıdır."),
+("Aşağıdakilerden hangisi bitişik yazılır?", ["Ne var ki", "İyi ki", "Mademki", "O kadar ki"], 2, "Mademki bitişik yazılır."),
+("'Sokaktaki çocuklar oynuyor.' cümlesinde ki'nin görevi nedir?", ["Bağlaç", "Sıfat yapan ek", "Soru eki", "Zamir"], 1, "Sokaktaki sözcüğünde -ki, çocukları belirten sıfat yapar.", GORSEL_KI),
+("Hangi seçenekte ki ayrı yazılmıştır?", ["Dünkü", "Evdeki", "Seninki", "Demek ki"], 3, "Demek ki ifadesinde ki bağlaçtır."),
+("Hangi cümle doğrudur?", ["Baktımki gelmiş.", "Öyle ki herkes şaşırdı.", "Yarın ki gezi iptal.", "Evde ki kitap kayıp."], 1, "Öyle ki bağlacı ayrı yazılır."),
+("'Bahçedeki ağaç büyümüş.' cümlesinde ki neden bitişiktir?", ["Bağlaç olduğu için", "Sıfat yapan ek olduğu için", "Soru anlamı kattığı için", "Ünlem olduğu için"], 1, "Bahçedeki sözcüğünde -ki ektir."),
+("Hangi sözcük yanlış yazılmıştır?", ["Bugünkü", "Dünkü", "Yarınki", "Ev deki"], 3, "Evdeki şeklinde bitişik yazılır."),
+("Hangi cümlede bağlaç olan ki vardır?", ["Bahçedeki çiçek", "Sıradaki öğrenci", "Biliyorum ki gelecek", "Benimki kırıldı"], 2, "Biliyorum ki ifadesindeki ki bağlaçtır."),
+("Aşağıdaki ifadelerden hangisi yanlış yazılmıştır?", ["İyi ki geldin.", "Sanki biliyor.", "Halbuki kolaydı.", "Madem ki geldin."], 3, "Mademki bitişik yazılır."),
+("'Duvardaki tablo çok güzel.' cümlesinde 'duvardaki' sözcüğü hangi sözcüğü niteler?", ["Tablo", "Güzel", "Duvar", "Çok"], 0, "Duvardaki sözcüğündeki -ki eki sıfat yapar ve tabloyu niteler."),
+("Hangi cümlede yazım yanlışı yoktur?", ["Anladımki doğruymuş.", "Sınıftaki öğrenciler geldi.", "Ev deki ışık açık.", "Öyleki şaşırdım."], 1, "Sınıftaki sözcüğünde -ki doğru biçimde bitişik yazılmıştır."),
+("'Ne yazık ki geç kaldık.' cümlesinde ki nasıl yazılır?", ["Bitişik", "Ayrı", "Kesme işaretiyle", "Tireyle"], 1, "Ne yazık ki ifadesinde ki bağlaçtır."),
+("Hangi seçenekte ki'nin yazımı doğrudur?", ["Duydumki", "Evde ki", "Seninki", "Yarın ki"], 2, "Seninki sözcüğündeki -ki bitişik yazılır."),
+],
+"Mi Soru Ekinin Yazımı": [
+("Hangisinde soru eki doğru yazılmıştır?", ["Geldinmi?", "Geliyor musun?", "Yaparmısın?", "Güzelmi?"], 1, "Mi soru eki ayrı yazılır."),
+("Aşağıdakilerden hangisi yanlıştır?", ["Biliyor musun?", "Güzel mi?", "Gelecek misin?", "Geldinmi?"], 3, "Geldin mi şeklinde ayrı yazılmalıdır."),
+("Bu kitabı okudun ____?", ["mu", "mü", "mi", "mı"], 0, "Okudun sözcüğünün son ünlüsü u olduğu için mu kullanılır."),
+("Hangi cümlede soru eki yanlış yazılmıştır?", ["Sen de gelecek misin?", "Hazır mısın?", "Bunu gördün mü?", "Evdemisin?"], 3, "Evde misin şeklinde ayrı yazılmalıdır."),
+("'Güzelmiş' sözcüğündeki 'miş' nedir?", ["Soru eki", "Ek-fiilin duyulan geçmiş zaman eki", "Bağlaç", "Çoğul eki"], 1, "-miş, ek-fiilin duyulan geçmiş zaman biçimidir; soru eki değildir ve bitişik yazılır."),
+("Hangi cümlede mi doğru kullanılmıştır?", ["Geliyormusun?", "Beni duydun mu?", "Güzelmi?", "Okudunmu?"], 1, "Soru eki kendinden önceki kelimeden ayrı yazılır."),
+("Çocuklar dışarı çıkacak ____?", ["mi", "mı", "mu", "mü"], 1, "Çıkacak sözcüğünün son ünlüsü a (kalın, düz) olduğu için mı kullanılır."),
+("Hangi cümlede soru eki doğru yazılmıştır?", ["Seninle gelirmisin?", "Bunu yapabilir mi?", "Güzelmi acaba?", "Geldinmi?"], 1, "Yapabilir mi ifadesinde soru eki ayrı yazılmıştır."),
+("'Yarın bizimle gelecek misin?' cümlesinde mi'nin görevi nedir?", ["Soru anlamı katmak", "Zaman bildirmek", "Çoğul yapmak", "İsim türetmek"], 0, "Mi soru eki cümleye soru anlamı katar."),
+("Hangi seçenekte yazım yanlışı vardır?", ["Biliyor musun?", "Sen de mi geldin?", "Güzel mi güzel bir gün.", "Hazırmısın?"], 3, "Hazır mısın şeklinde ayrı yazılmalıdır."),
+("'Okula gidecek miyiz?' cümlesinde soru eki nasıl yazılmıştır?", ["Bitişik", "Ayrı", "Kesme işaretiyle", "Yanlış"], 1, "Mi soru eki ayrı yazılmıştır."),
+("Hangi cümlede mi yanlış kullanılmıştır?", ["Sen de mi geldin?", "Bunu alır mısın?", "Evdemi kaldın?", "Biliyor musun?"], 2, "Evde mi şeklinde ayrı yazılmalıdır."),
+("Bu kalem senin ____?", ["mi", "mı", "mu", "mü"], 0, "Senin sözcüğünün son ünlüsü i olduğu için mi kullanılır."),
+("Hangi cümle doğru yazılmıştır?", ["Neden gelmedinmi?", "Beni anladın mı?", "Güzelmi güzel.", "Senmisin?"], 1, "Anladın mı ifadesinde soru eki ayrı yazılmıştır."),
+("'Çalışıyor muydu?' ifadesinde mu nasıl yazılmıştır?", ["Ayrı", "Bitişik", "Yanlış", "Kesme işaretiyle"], 0, "Soru eki ayrı yazılır; ardından gelen ekler soru ekine bitişebilir."),
+("Hangisinde mi soru eki yoktur?", ["Geldin mi?", "Güzel mi?", "Bir mi iki mi?", "Mimik"], 3, "Mimik sözcüğündeki mi, soru eki değildir."),
+("Hangi cümlede yazım yanlışı yoktur?", ["Bunu biliyormusun?", "Senin mi?", "Hazırmı?", "Okudunmu?"], 1, "Senin mi ifadesinde soru eki ayrı yazılmıştır."),
+("'Gelecek miydin?' sözcüğünde mi'den sonra gelen ek nasıl yazılır?", ["Ayrı", "Mi'ye bitişik", "Kesme işaretiyle", "Tireyle"], 1, "Soru ekinden sonra gelen ekler soru ekine bitişik yazılır."),
+("Hangi cümlede soru eki doğru kullanılmıştır?", ["Bakar mısın?", "Bakarmısın?", "Bakar mı sın?", "Bakarmı sın?"], 0, "Bakar mısın şeklinde yazılır."),
+("Aşağıdakilerden hangisi doğru yazılmıştır?", ["Geldimi?", "Gelmişmi?", "Gelmiş mi?", "Gelmişmı?"], 2, "Gelmiş mi şeklinde ayrı yazılır."),
+],
 
-        "De / Da'nın Yazımı": [
-            ("Aşağıdaki cümlelerin hangisinde de bağlacı doğru yazılmıştır?", ["Bende seninle geleceğim.", "Ben de seninle geleceğim.", "Ev de kimse yok.", "Kitap ta masada."], 1, "Bağlaç olan de ayrı yazılır."),
-            ("Hangi cümlede -de bulunma eki kullanılmıştır?", ["Ben de geldim.", "Sen de biliyorsun.", "Evde kimse yok.", "O da gelecek."], 2, "Evde sözcüğündeki -de bulunma hâl ekidir ve bitişik yazılır."),
-            ("Hangi cümlede yazım yanlışı vardır?", ["Bahçede oyun oynadık.", "Ben de kitap aldım.", "Sende bizimle gel.", "Okulda tören vardı."], 2, "Buradaki de bağlaçtır: Sen de şeklinde ayrı yazılmalıdır."),
-            ("Hangi cümlede de'nin yazımı doğrudur?", ["Kitap da masada duruyor.", "Sınıf ta kimse yok.", "Ayşe'de bizimle geldi.", "Benimde kalemim var."], 0, "Kitap da ifadesindeki de bağlaçtır ve ayrı yazılır."),
-            ("Aşağıdaki cümlelerin hangisinde de ayrı yazılmalıdır?", ["Çantada kalem var.", "Sokakta yürüdük.", "Sen de haklısın.", "Masada defter var."], 2, "Sen de ifadesinde de bağlaçtır."),
-            ("'Evdeki hesap çarşıya uymaz.' cümlesindeki de nasıl yazılmıştır?", ["Bağlaç olarak ayrı", "Bulunma eki olarak bitişik", "Yanlış yazılmış", "Soru eki olarak"], 1, "Evdeki sözcüğünde bulunma eki vardır ve bitişik yazılır."),
-            ("Hangi seçenekte de bağlaç olarak kullanılmıştır?", ["Okulda bekledim.", "Bahçede oynadık.", "Ben de geleceğim.", "Evde oturuyorum."], 2, "Ben de ifadesinde de, cümleye ekleme anlamı katan bağlaçtır."),
-            ("Hangi cümlede yazım yanlışı yoktur?", ["Sende bunu biliyorsun.", "Kitap ta çok güzeldi.", "Bahçede çiçekler açmış.", "Bizimde evimiz var."], 2, "Bahçede sözcüğündeki -de bulunma ekidir ve bitişik yazılmıştır."),
-            ("'Ben de sınava hazırlanıyorum.' cümlesinde de'nin görevi nedir?", ["Bulunma eki", "Bağlaç", "Yapım eki", "Çoğul eki"], 1, "Ben de ifadesinde de bağlaçtır ve ayrı yazılır."),
-            ("Hangi cümlede de bitişik yazılmalıdır?", ["O da gelecek.", "Sen de oku.", "Sınıfta öğrenciler var.", "Ben de gördüm."], 2, "Sınıfta sözcüğündeki -ta bulunma hâl ekidir."),
-            ("Aşağıdaki cümlelerden hangisi doğrudur?", ["Bende seni bekledim.", "Ben de seni bekledim.", "Ben'de seni bekledim.", "Ben de' seni bekledim."], 1, "Bağlaç olan de ayrı yazılır."),
-            ("Hangi cümlede de'nin yazımı yanlıştır?", ["Evde yemek yaptık.", "Ben de katıldım.", "Okul da tören var.", "Parkta yürüdük."], 2, "Okulda bulunma anlamındadır; bitişik yazılmalıdır."),
-            ("'Annem de babam da geldi.' cümlesinde kaç tane de bağlacı vardır?", ["1", "2", "3", "4"], 1, "Annem de ve babam da ifadelerinde iki ayrı bağlaç vardır.", GORSEL_DE),
-            ("Hangi cümlede de çıkarıldığında cümlenin anlamı bozulmaz?", ["Evde oturuyorum.", "Bahçede oynadım.", "Ben de geldim.", "Okulda kaldım."], 2, "Bağlaç olan de çıkarıldığında cümlenin temel anlamı korunur."),
-            ("Hangi seçenekte bağlaç olan de yanlış yazılmıştır?", ["Sen de gel.", "O da biliyor.", "Bizde katılacağız.", "Ben de gördüm."], 2, "Biz de şeklinde ayrı yazılmalıdır."),
-            ("Aşağıdaki cümlelerin hangisinde bulunma eki vardır?", ["Ali de geldi.", "Kitap da güzeldi.", "Masada telefon var.", "Ben de okudum."], 2, "Masada sözcüğündeki -da bulunma ekidir."),
-            ("Hangi cümlede de'nin yazımı doğrudur?", ["Arkadaşımda gelecek.", "Arkadaşım da gelecek.", "Arkadaşım da' gelecek.", "Arkadaşım-da gelecek."], 1, "Burada de bağlaçtır ve ayrı yazılır."),
-            ("'Çocuklar okulda bekliyor.' cümlesindeki -da hangi anlamı verir?", ["Ayrılma", "Bulunma", "Yönelme", "Belirtme"], 1, "Okulda sözcüğü bulunma anlamı taşır."),
-            ("Hangi cümlede de ayrı yazılması gerekir?", ["Dolapta kıyafet var.", "Yolda araba gördüm.", "Kardeşim de gelecek.", "Bahçede top oynadık."], 2, "Kardeşim de ifadesinde de bağlaçtır."),
-            ("Aşağıdaki cümlelerin hangisinde yazım yanlışı yoktur?", ["Bende kitap okuyacağım.", "Sınıf da sessizdi.", "O da bizimle gelecek.", "Ev de kimse yok."], 2, "O da ifadesindeki de bağlaç olduğu için ayrı yazılır."),
-        ],
+---
 
-        "Ki'nin Yazımı": [
-            ("Aşağıdakilerden hangisi doğru yazılmıştır?", ["Duydumki gelmişsin.", "Evde ki kitap benim.", "Biliyorum ki başaracaksın.", "Hal buki çok kolaydı."], 2, "Bağlaç olan ki ayrı yazılır."),
-            ("Hangisinde ki bitişik yazılmalıdır?", ["Öyle ki şaşırdım.", "Yarınki sınav zor.", "Dedi ki gelmeyecek.", "İnanıyorum ki başarır."], 1, "Sıfat yapan -ki eki bitişik yazılır."),
-            ("Hangi cümlede yazım yanlışı vardır?", ["Dünkü maç güzeldi.", "Belli ki yorulmuşsun.", "Evdeki hesap tutmadı.", "Anladımki haklısın."], 3, "Anladım ki şeklinde ayrı yazılmalıdır."),
-            ("Hangi sözcükte ki eki bitişik yazılmıştır?", ["Demek ki", "Öyle ki", "Sınıftaki", "Bilirim ki"], 2, "Sınıftaki sözcüğünde -ki ektir ve bitişik yazılır."),
-            ("Hangi cümlede ki ayrı yazılmalıdır?", ["Masadaki kalem", "Duvardaki saat", "Öyle güzel ki", "Bugünkü ders"], 2, "Öyle ki ifadesinde ki bağlaçtır."),
-            ("'Benimki daha yeni.' cümlesindeki ki nedir?", ["Bağlaç", "İlgi zamiri", "Soru eki", "Bulunma eki"], 1, "Benimki sözcüğündeki -ki ilgi zamiridir ve bitişik yazılır."),
-            ("Hangisinin yazımı doğrudur?", ["Oysaki", "Oysa ki", "Madem ki", "Halbuki değil"], 0, "Oysaki kalıplaşmış bağlaçtır ve bitişik yazılır."),
-            ("Hangi cümlede ki yanlış yazılmıştır?", ["Sanki beni gördü.", "Evdeki eşyalar eski.", "Duydum ki taşınmışsın.", "Öyleki çok şaşırdım."], 3, "Öyle ki şeklinde ayrı yazılmalıdır."),
-            ("Aşağıdakilerden hangisi bitişik yazılır?", ["Ne var ki", "İyi ki", "Mademki", "O kadar ki"], 2, "Mademki bitişik yazılır."),
-            ("'Sokaktaki çocuklar oynuyor.' cümlesinde ki'nin görevi nedir?", ["Bağlaç", "Sıfat yapan ek", "Soru eki", "Zamir"], 1, "Sokaktaki sözcüğünde -ki, çocukları belirten sıfat yapar.", GORSEL_KI),
-            ("Hangi seçenekte ki ayrı yazılmıştır?", ["Dünkü", "Evdeki", "Seninki", "Demek ki"], 3, "Demek ki ifadesinde ki bağlaçtır."),
-            ("Hangi cümle doğrudur?", ["Baktımki gelmiş.", "Öyle ki herkes şaşırdı.", "Yarın ki gezi iptal.", "Evde ki kitap kayıp."], 1, "Öyle ki bağlacı ayrı yazılır."),
-            ("'Bahçedeki ağaç büyümüş.' cümlesinde ki neden bitişiktir?", ["Bağlaç olduğu için", "Sıfat yapan ek olduğu için", "Soru anlamı kattığı için", "Ünlem olduğu için"], 1, "Bahçedeki sözcüğünde -ki ektir."),
-            ("Hangi sözcük yanlış yazılmıştır?", ["Bugünkü", "Dünkü", "Yarınki", "Ev deki"], 3, "Evdeki şeklinde bitişik yazılır."),
-            ("Hangi cümlede bağlaç olan ki vardır?", ["Bahçedeki çiçek", "Sıradaki öğrenci", "Biliyorum ki gelecek", "Benimki kırıldı"], 2, "Biliyorum ki ifadesindeki ki bağlaçtır."),
-            ("Aşağıdaki ifadelerden hangisi yanlış yazılmıştır?", ["İyi ki geldin.", "Sanki biliyor.", "Halbuki kolaydı.", "Madem ki geldin."], 3, "Mademki bitişik yazılır."),
-            ("'Duvardaki tablo çok güzel.' cümlesinde 'duvardaki' sözcüğü hangi sözcüğü niteler?", ["Tablo", "Güzel", "Duvar", "Çok"], 0, "Duvardaki sözcüğündeki -ki eki sıfat yapar ve tabloyu niteler."),
-            ("Hangi cümlede yazım yanlışı yoktur?", ["Anladımki doğruymuş.", "Sınıftaki öğrenciler geldi.", "Ev deki ışık açık.", "Öyleki şaşırdım."], 1, "Sınıftaki sözcüğünde -ki doğru biçimde bitişik yazılmıştır."),
-            ("'Ne yazık ki geç kaldık.' cümlesinde ki nasıl yazılır?", ["Bitişik", "Ayrı", "Kesme işaretiyle", "Tireyle"], 1, "Ne yazık ki ifadesinde ki bağlaçtır."),
-            ("Hangi seçenekte ki'nin yazımı doğrudur?", ["Duydumki", "Evde ki", "Seninki", "Yarın ki"], 2, "Seninki sözcüğündeki -ki bitişik yazılır."),
-        ],
+### 2. PARÇA (1. Parçanın Hemen Altına Yapıştır)
 
-        "Mi Soru Ekinin Yazımı": [
-            ("Hangisinde soru eki doğru yazılmıştır?", ["Geldinmi?", "Geliyor musun?", "Yaparmısın?", "Güzelmi?"], 1, "Mi soru eki ayrı yazılır."),
-            ("Aşağıdakilerden hangisi yanlıştır?", ["Biliyor musun?", "Güzel mi?", "Gelecek misin?", "Geldinmi?"], 3, "Geldin mi şeklinde ayrı yazılmalıdır."),
-            ("Bu kitabı okudun ____?", ["mu", "mü", "mi", "mı"], 0, "Okudun sözcüğünün son ünlüsü u olduğu için mu kullanılır."),
-            ("Hangi cümlede soru eki yanlış yazılmıştır?", ["Sen de gelecek misin?", "Hazır mısın?", "Bunu gördün mü?", "Evdemisin?"], 3, "Evde misin şeklinde ayrı yazılmalıdır."),
-            ("'Güzelmiş' sözcüğündeki 'miş' nedir?", ["Soru eki", "Ek-fiilin duyulan geçmiş zaman eki", "Bağlaç", "Çoğul eki"], 1, "-miş, ek-fiilin duyulan geçmiş zaman biçimidir; soru eki değildir ve bitişik yazılır."),
-            ("Hangi cümlede mi doğru kullanılmıştır?", ["Geliyormusun?", "Beni duydun mu?", "Güzelmi?", "Okudunmu?"], 1, "Soru eki kendinden önceki kelimeden ayrı yazılır."),
-            ("Çocuklar dışarı çıkacak ____?", ["mi", "mı", "mu", "mü"], 1, "Çıkacak sözcüğünün son ünlüsü a (kalın, düz) olduğu için mı kullanılır."),
-            ("Hangi cümlede soru eki doğru yazılmıştır?", ["Seninle gelirmisin?", "Bunu yapabilir mi?", "Güzelmi acaba?", "Geldinmi?"], 1, "Yapabilir mi ifadesinde soru eki ayrı yazılmıştır."),
-            ("'Yarın bizimle gelecek misin?' cümlesinde mi'nin görevi nedir?", ["Soru anlamı katmak", "Zaman bildirmek", "Çoğul yapmak", "İsim türetmek"], 0, "Mi soru eki cümleye soru anlamı katar."),
-            ("Hangi seçenekte yazım yanlışı vardır?", ["Biliyor musun?", "Sen de mi geldin?", "Güzel mi güzel bir gün.", "Hazırmısın?"], 3, "Hazır mısın şeklinde ayrı yazılmalıdır."),
-            ("'Okula gidecek miyiz?' cümlesinde soru eki nasıl yazılmıştır?", ["Bitişik", "Ayrı", "Kesme işaretiyle", "Yanlış"], 1, "Mi soru eki ayrı yazılmıştır."),
-            ("Hangi cümlede mi yanlış kullanılmıştır?", ["Sen de mi geldin?", "Bunu alır mısın?", "Evdemi kaldın?", "Biliyor musun?"], 2, "Evde mi şeklinde ayrı yazılmalıdır."),
-            ("Bu kalem senin ____?", ["mi", "mı", "mu", "mü"], 0, "Senin sözcüğünün son ünlüsü i olduğu için mi kullanılır."),
-            ("Hangi cümle doğru yazılmıştır?", ["Neden gelmedinmi?", "Beni anladın mı?", "Güzelmi güzel.", "Senmisin?"], 1, "Anladın mı ifadesinde soru eki ayrı yazılmıştır."),
-            ("'Çalışıyor muydu?' ifadesinde mu nasıl yazılmıştır?", ["Ayrı", "Bitişik", "Yanlış", "Kesme işaretiyle"], 0, "Soru eki ayrı yazılır; ardından gelen ekler soru ekine bitişebilir."),
-            ("Hangisinde mi soru eki yoktur?", ["Geldin mi?", "Güzel mi?", "Bir mi iki mi?", "Mimik"], 3, "Mimik sözcüğündeki mi, soru eki değildir."),
-            ("Hangi cümlede yazım yanlışı yoktur?", ["Bunu biliyormusun?", "Senin mi?", "Hazırmı?", "Okudunmu?"], 1, "Senin mi ifadesinde soru eki ayrı yazılmıştır."),
-            ("'Gelecek miydin?' sözcüğünde mi'den sonra gelen ek nasıl yazılır?", ["Ayrı", "Mi'ye bitişik", "Kesme işaretiyle", "Tireyle"], 1, "Soru ekinden sonra gelen ekler soru ekine bitişik yazılır."),
-            ("Hangi cümlede soru eki doğru kullanılmıştır?", ["Bakar mısın?", "Bakarmısın?", "Bakar mı sın?", "Bakarmı sın?"], 0, "Bakar mısın şeklinde yazılır."),
-            ("Aşağıdakilerden hangisi doğru yazılmıştır?", ["Geldimi?", "Gelmişmi?", "Gelmiş mi?", "Gelmişmı?"], 2, "Gelmiş mi şeklinde ayrı yazılır."),
-        ],
-
+```python
         "Birleşik Kelimeler": [
             ("Hangisi bitişik yazılır?", ["Her şey", "Bir şey", "Kahvaltı", "Hiç bir"], 2, "Kahvaltı bitişik yazılır."),
             ("Hangisinin yazımı doğrudur?", ["Baş ucu", "Bilinç altı", "Hanımeli", "Gök delen"], 2, "Hanımeli bitişik yazılır."),
@@ -612,431 +589,349 @@ SORULAR = {
             ("Hangi sayı yazıyla doğru yazılmıştır?", ["kırkbeş", "kırk beş", "kırk-beş", "kırk,beş"], 1, "Sayılar ayrı yazılır."),
             ("Hangisinde yazım yanlışı vardır?", ["7'nci sınıf", "8'inci sınıf", "6'ıncı sınıf", "5'inci sınıf"], 2, "Altıncı, 6'ncı biçiminde yazılır."),
             ("Hangi seçenekte yüzde ifadesi doğru yazılmıştır?", ["%25", "% 25", "25%", "yüzde%25"], 0, "Yüzde işareti sayının önüne bitişik yazılır."),
-            ("Hangisi doğru yazılmıştır?", ["3 kat", "3kat", "3-kat", "3,kat"], 0, "Sayı ile ölçü veya miktar bildiren sözcükler ayrı yazılır."),
-            ("Hangi cümlede sayı yazımı doğrudur?", ["Sınav 12.00'de başlayacak.", "Sınav 12,00'de başlayacak.", "Sınav 12:00 de başlayacak.", "Sınav 12.00 de başlayacak."], 0, "Saat yazımında nokta kullanılır ve ek kesmeyle ayrılır."),
-        ],
-
-        "Kısaltmaların Yazımı": [
-            ("Hangisinin yazımı doğrudur?", ["T.D.K.", "TDK", "T-D-K", "T d k"], 1, "Kurum ve kuruluş kısaltmaları genellikle noktasız yazılır."),
-            ("Hangisi doğrudur?", ["TBMM'ye", "TBMM ye", "T.B.M.M.'ye", "Tbmm'ye"], 0, "Büyük harfli kısaltmalara gelen ekler kesme işaretiyle ayrılır."),
-            ("Hangisinin kısaltması yanlıştır?", ["Türk Dil Kurumu - TDK", "Türkiye Büyük Millet Meclisi - TBMM", "Millî Eğitim Bakanlığı - MEB", "Amerika Birleşik Devletleri - ABB"], 3, "Amerika Birleşik Devletleri'nin kısaltması ABD'dir."),
-            ("Hangi kısaltmaya gelen ek doğru yazılmıştır?", ["TDK nin", "TDK'nin", "T.D.K'nin", "TDK-nin"], 1, "K harfi 'ke' diye okunduğu için ek ince ünlüyle gelir ve kesme işaretiyle ayrılır: TDK'nin."),
-            ("Hangisi ölçü biriminin doğru kısaltmasıdır?", ["kg.", "kg", "Kğ", "k.g."], 1, "Kilogramın kısaltması kg şeklindedir ve nokta kullanılmaz."),
-            ("Hangisinin kısaltması doğru yazılmıştır?", ["Dr", "Dr.", "D.R.", "d.r"], 1, "Doktor unvanının kısaltması Dr. biçimindedir."),
-            ("Hangi kısaltma noktasız yazılır?", ["Cad.", "Sok.", "Prof.", "TBMM"], 3, "Büyük harflerden oluşan kurum kısaltmaları genellikle noktasızdır."),
-            ("Hangi kullanım doğrudur?", ["ABD'ye", "ABD ye", "A.B.D.'ye", "AbD'ye"], 0, "ABD kısaltmasına gelen ek kesme işaretiyle ayrılır."),
-            ("Hangisi doğru yazılmıştır?", ["cm", "Cm.", "c.m.", "CM."], 0, "Santimetrenin kısaltması cm şeklindedir."),
-            ("Hangi seçenekte kısaltma yanlıştır?", ["T.C.", "TDK", "TBMM", "T.D.K."], 3, "TDK genellikle noktasız yazılır."),
-            ("'Prof. Dr. Ahmet Yılmaz' ifadesinde kısaltmalar neyi belirtir?", ["Kurum adını", "Unvanları", "Ölçüleri", "Ülkeleri"], 1, "Prof. ve Dr. unvan kısaltmalarıdır."),
-            ("Hangi kullanım doğrudur?", ["MEB'de", "MEB de", "M.E.B.'de", "meb'de"], 0, "MEB kısaltmasına gelen ek kesme işaretiyle ayrılır."),
-            ("Hangisi uzunluk ölçüsünün kısaltmasıdır?", ["km", "Km.", "k.m.", "KM."], 0, "Kilometrenin kısaltması km'dir."),
-            ("Hangi cümlede kısaltma doğru kullanılmıştır?", ["TDK'ye başvurdum.", "TDK ye başvurdum.", "T.D.K'ye başvurdum.", "Tdk'ye başvurdum."], 0, "Kısaltmaya gelen ek kesme işaretiyle ayrılır."),
-            ("Hangi kısaltma bir kurum adını karşılar?", ["cm", "kg", "TBMM", "km"], 2, "TBMM, Türkiye Büyük Millet Meclisi'nin kısaltmasıdır."),
-            ("Hangi kısaltmanın sonunda nokta bulunur?", ["TDK", "TBMM", "Prof.", "MEB"], 2, "Profesör unvanının kısaltması Prof. şeklindedir."),
-            ("Hangi kullanım yanlıştır?", ["ABD'den", "TDK'nin", "TBMM'nin", "MEB nin"], 3, "Kısaltmaya gelen ek kesme işaretiyle ayrılır: MEB'nin."),
-            ("Hangisi doğru yazılmıştır?", ["Litre - lt", "Litre - L", "Litre - ltr.", "Litre - Lt."], 1, "Litre için L veya l simgesi kullanılır."),
-            ("Hangi kısaltma ülke adını belirtir?", ["TDK", "TBMM", "ABD", "MEB"], 2, "ABD, Amerika Birleşik Devletleri'nin kısaltmasıdır."),
-            ("Aşağıdakilerden hangisi doğru yazılmıştır?", ["T.C. vatandaşı", "T.C vatandaşı", "T.C.. vatandaşı", "Tc vatandaşı"], 0, "Türkiye Cumhuriyeti kısaltması T.C. şeklindedir."),
-        ],
-
-        "Sık Karıştırılan Sözcükler": [
-            ("Hangisinin yazımı doğrudur?", ["Yanlız", "Yalnız", "Herkez", "Kirbit"], 1, "Doğru yazım yalnız şeklindedir."),
-            ("Hangisi doğru yazılmıştır?", ["Şöför", "Eşortman", "Orijinal", "Traş"], 2, "Doğru yazım orijinal şeklindedir."),
-            ("Hangi sözcük yanlış yazılmıştır?", ["Yanlış", "Eşofman", "Herkes", "Yanlız"], 3, "Yalnız sözcüğü y-a-l-n-ı-z şeklinde yazılır."),
-            ("Hangisinin yazımı doğrudur?", ["Kirpik", "Kiprik", "Kirbik", "Kirpek"], 0, "Doğru yazım kirpik şeklindedir."),
-            ("Hangi sözcük doğru yazılmıştır?", ["Laboratuvar", "Labaratuvar", "Laboratuar", "Labaratuar"], 0, "Doğru yazım laboratuvar şeklindedir."),
-            ("Hangisinin yazımı yanlıştır?", ["Egzoz", "Egsoz", "Orijinal", "Şemsiye"], 1, "Doğru yazım egzoz şeklindedir."),
-            ("Hangi sözcük doğru yazılmıştır?", ["Şoför", "Şöför", "Şofor", "Şöfor"], 0, "Doğru yazım şoför şeklindedir."),
-            ("Hangisi doğru yazılmıştır?", ["Tıraş", "Traş", "Tıraşş", "Tiraş"], 0, "Doğru yazım tıraş şeklindedir."),
-            ("Hangi sözcük yanlış yazılmıştır?", ["Mütevazı", "Sürpriz", "Kirbit", "Şemsiye"], 2, "Doğru yazım kibrit şeklindedir."),
-            ("Hangisi doğru yazılmıştır?", ["Herkez", "Herkes", "Herkesler", "Herkezler"], 1, "Doğru yazım herkes şeklindedir."),
-            ("Hangi sözcüğün yazımı doğrudur?", ["İddaa", "İddia", "İdia", "İddea"], 1, "Doğru yazım iddia şeklindedir."),
-            ("Hangisinin yazımı yanlıştır?", ["Şemsiye", "Makine", "Meyva", "Kılavuz"], 2, "Doğru yazım meyve şeklindedir."),
-            ("Hangi sözcük doğru yazılmıştır?", ["Kılavuz", "Klavuz", "Kılavız", "Klavız"], 0, "Doğru yazım kılavuz şeklindedir."),
-            ("Hangisinin yazımı doğrudur?", ["Süpriz", "Sürpriz", "Sürpiz", "Sürbriz"], 1, "Doğru yazım sürpriz şeklindedir."),
-            ("Hangi sözcük yanlış yazılmıştır?", ["Makine", "Eşofman", "Meyve", "Müsade"], 3, "Doğru yazım müsaade şeklindedir."),
-            ("Hangisi doğru yazılmıştır?", ["Şarz", "Şarj", "Şarş", "Şarç"], 1, "Doğru yazım şarj şeklindedir."),
-            ("Hangi sözcük doğru yazılmıştır?", ["Antreman", "Antrenman", "Antıreman", "Antraman"], 1, "Doğru yazım antrenman şeklindedir."),
-            ("Hangisinin yazımı yanlıştır?", ["İnisiyatif", "Orijinal", "Eşofman", "İnsiyatif"], 3, "Doğru yazım inisiyatif şeklindedir."),
-            ("Hangi sözcük doğru yazılmıştır?", ["Poğaça", "Poğaçağ", "Poğaçha", "Poğaca"], 0, "Doğru yazım poğaça şeklindedir."),
-            ("Hangi seçenekte tüm sözcükler doğru yazılmıştır?", ["Yalnız - herkes - şoför", "Yanlız - herkez - şöför", "Yalnız - herkez - şoför", "Yanlış - herkes - şöför"], 0, "Yalnız, herkes ve şoför doğru yazımlardır."),
-        ],
-
-    },
+("Hangisi doğru yazılmıştır?", ["3 kat", "3kat", "3-kat", "3,kat"], 0, "Sayı ile ölçü veya miktar bildiren sözcükler ayrı yazılır."),
+("Hangi cümlede sayı yazımı doğrudur?", ["Sınav 12.00'de başlayacak.", "Sınav 12,00'de başlayacak.", "Sınav 12:00 de başlayacak.", "Sınav 12.00 de başlayacak."], 0, "Saat yazımında nokta kullanılır ve ek kesmeyle ayrılır."),
+],
+"Kısaltmaların Yazımı": [
+("Hangisinin yazımı doğrudur?", ["T.D.K.", "TDK", "T-D-K", "T d k"], 1, "Kurum ve kuruluş kısaltmaları genellikle noktasız yazılır."),
+("Hangisi doğrudur?", ["TBMM'ye", "TBMM ye", "T.B.M.M.'ye", "Tbmm'ye"], 0, "Büyük harfli kısaltmalara gelen ekler kesme işaretiyle ayrılır."),
+("Hangisinin kısaltması yanlıştır?", ["Türk Dil Kurumu - TDK", "Türkiye Büyük Millet Meclisi - TBMM", "Millî Eğitim Bakanlığı - MEB", "Amerika Birleşik Devletleri - ABB"], 3, "Amerika Birleşik Devletleri'nin kısaltması ABD'dir."),
+("Hangi kısaltmaya gelen ek doğru yazılmıştır?", ["TDK nin", "TDK'nin", "T.D.K'nin", "TDK-nin"], 1, "K harfi 'ke' diye okunduğu için ek ince ünlüyle gelir ve kesme işaretiyle ayrılır: TDK'nin."),
+("Hangisi ölçü biriminin doğru kısaltmasıdır?", ["kg.", "kg", "Kğ", "k.g."], 1, "Kilogramın kısaltması kg şeklindedir ve nokta kullanılmaz."),
+("Hangisinin kısaltması doğru yazılmıştır?", ["Dr", "Dr.", "D.R.", "d.r"], 1, "Doktor unvanının kısaltması Dr. biçimindedir."),
+("Hangi kısaltma noktasız yazılır?", ["Cad.", "Sok.", "Prof.", "TBMM"], 3, "Büyük harflerden oluşan kurum kısaltmaları genellikle noktasızdır."),
+("Hangi kullanım doğrudur?", ["ABD'ye", "ABD ye", "A.B.D.'ye", "AbD'ye"], 0, "ABD kısaltmasına gelen ek kesme işaretiyle ayrılır."),
+("Hangisi doğru yazılmıştır?", ["cm", "Cm.", "c.m.", "CM."], 0, "Santimetrenin kısaltması cm şeklindedir."),
+("Hangi seçenekte kısaltma yanlıştır?", ["T.C.", "TDK", "TBMM", "T.D.K."], 3, "TDK genellikle noktasız yazılır."),
+("'Prof. Dr. Ahmet Yılmaz' ifadesinde kısaltmalar neyi belirtir?", ["Kurum adını", "Unvanları", "Ölçüleri", "Ülkeleri"], 1, "Prof. ve Dr. unvan kısaltmalarıdır."),
+("Hangi kullanım doğrudur?", ["MEB'de", "MEB de", "M.E.B.'de", "meb'de"], 0, "MEB kısaltmasına gelen ek kesme işaretiyle ayrılır."),
+("Hangisi uzunluk ölçüsünün kısaltmasıdır?", ["km", "Km.", "k.m.", "KM."], 0, "Kilometrenin kısaltması km'dir."),
+("Hangi cümlede kısaltma doğru kullanılmıştır?", ["TDK'ye başvurdum.", "TDK ye başvurdum.", "T.D.K'ye başvurdum.", "Tdk'ye başvurdum."], 0, "Kısaltmaya gelen ek kesme işaretiyle ayrılır."),
+("Hangi kısaltma bir kurum adını karşılar?", ["cm", "kg", "TBMM", "km"], 2, "TBMM, Türkiye Büyük Millet Meclisi'nin kısaltmasıdır."),
+("Hangi kısaltmanın sonunda nokta bulunur?", ["TDK", "TBMM", "Prof.", "MEB"], 2, "Profesör unvanının kısaltması Prof. şeklindedir."),
+("Hangi kullanım yanlıştır?", ["ABD'den", "TDK'nin", "TBMM'nin", "MEB nin"], 3, "Kısaltmaya gelen ek kesme işaretiyle ayrılır: MEB'nin."),
+("Hangisi doğru yazılmıştır?", ["Litre - lt", "Litre - L", "Litre - ltr.", "Litre - Lt."], 1, "Litre için L veya l simgesi kullanılır."),
+("Hangi kısaltma ülke adını belirtir?", ["TDK", "TBMM", "ABD", "MEB"], 2, "ABD, Amerika Birleşik Devletleri'nin kısaltmasıdır."),
+("Aşağıdakilerden hangisi doğru yazılmıştır?", ["T.C. vatandaşı", "T.C vatandaşı", "T.C.. vatandaşı", "Tc vatandaşı"], 0, "Türkiye Cumhuriyeti kısaltması T.C. şeklindedir."),
+],
+"Sık Karıştırılan Sözcükler": [
+("Hangisinin yazımı doğrudur?", ["Yanlız", "Yalnız", "Herkez", "Kirbit"], 1, "Doğru yazım yalnız şeklindedir."),
+("Hangisi doğru yazılmıştır?", ["Şöför", "Eşortman", "Orijinal", "Traş"], 2, "Doğru yazım orijinal şeklindedir."),
+("Hangi sözcük yanlış yazılmıştır?", ["Yanlış", "Eşofman", "Herkes", "Yanlız"], 3, "Yalnız sözcüğü y-a-l-n-ı-z şeklinde yazılır."),
+("Hangisinin yazımı doğrudur?", ["Kirpik", "Kiprik", "Kirbik", "Kirpek"], 0, "Doğru yazım kirpik şeklindedir."),
+("Hangi sözcük doğru yazılmıştır?", ["Laboratuvar", "Labaratuvar", "Laboratuar", "Labaratuar"], 0, "Doğru yazım laboratuvar şeklindedir."),
+("Hangisinin yazımı yanlıştır?", ["Egzoz", "Egsoz", "Orijinal", "Şemsiye"], 1, "Doğru yazım egzoz şeklindedir."),
+("Hangi sözcük doğru yazılmıştır?", ["Şoför", "Şöför", "Şofor", "Şöfor"], 0, "Doğru yazım şoför şeklindedir."),
+("Hangisi doğru yazılmıştır?", ["Tıraş", "Traş", "Tıraşş", "Tiraş"], 0, "Doğru yazım tıraş şeklindedir."),
+("Hangi sözcük yanlış yazılmıştır?", ["Mütevazı", "Sürpriz", "Kirbit", "Şemsiye"], 2, "Doğru yazım kibrit şeklindedir."),
+("Hangisi doğru yazılmıştır?", ["Herkez", "Herkes", "Herkesler", "Herkezler"], 1, "Doğru yazım herkes şeklindedir."),
+("Hangi sözcüğün yazımı doğrudur?", ["İddaa", "İddia", "İdia", "İddea"], 1, "Doğru yazım iddia şeklindedir."),
+("Hangisinin yazımı yanlıştır?", ["Şemsiye", "Makine", "Meyva", "Kılavuz"], 2, "Doğru yazım meyve şeklindedir."),
+("Hangi sözcük doğru yazılmıştır?", ["Kılavuz", "Klavuz", "Kılavız", "Klavız"], 0, "Doğru yazım kılavuz şeklindedir."),
+("Hangisinin yazımı doğrudur?", ["Süpriz", "Sürpriz", "Sürpiz", "Sürbriz"], 1, "Doğru yazım sürpriz şeklindedir."),
+("Hangi sözcük yanlış yazılmıştır?", ["Makine", "Eşofman", "Meyve", "Müsade"], 3, "Doğru yazım müsaade şeklindedir."),
+("Hangisi doğru yazılmıştır?", ["Şarz", "Şarj", "Şarş", "Şarç"], 1, "Doğru yazım şarj şeklindedir."),
+("Hangi sözcük doğru yazılmıştır?", ["Antreman", "Antrenman", "Antıreman", "Antraman"], 1, "Doğru yazım antrenman şeklindedir."),
+("Hangisinin yazımı yanlıştır?", ["İnisiyatif", "Orijinal", "Eşofman", "İnsiyatif"], 3, "Doğru yazım inisiyatif şeklindedir."),
+("Hangi sözcük doğru yazılmıştır?", ["Poğaça", "Poğaçağ", "Poğaçha", "Poğaca"], 0, "Doğru yazım poğaça şeklindedir."),
+("Hangi seçenekte tüm sözcükler doğru yazılmıştır?", ["Yalnız - herkes - şoför", "Yanlız - herkez - şöför", "Yalnız - herkez - şoför", "Yanlış - herkes - şöför"], 0, "Yalnız, herkes ve şoför doğru yazımlardır."),
+],
+},
 }
-# ---------------- GİRİŞ VE KAYIT ----------------
+toplam_soru = sum(
+len(sorular)
+for konular in SORULAR.values()
+for sorular in konular.values()
+)
+
+---------------- GİRİŞ VE KAYIT ----------------
 
 if not st.session_state.user_id:
+st.markdown("""
 
-    st.markdown("""
-    <div class="hero">
-        <h1>🎓 LGS <span class="gold">AKADEMİ</span></h1>
-        <p>BY MERT</p>
-        <p>Başarıya giden yol burada başlar. Kendine inan, hedefine ulaş!</p>
-    </div>
-    """, unsafe_allow_html=True)
+🎓 LGS AKADEMİ
+BY MERT
+Başarıya giden yol burada başlar. Kendine inan, hedefine ulaş!
+""", unsafe_allow_html=True)
+giris_tab, kayit_tab = st.tabs(["🔐 Giriş Yap", "📝 Hesap Oluştur"])
+with giris_tab:
+st.subheader("Hesabına giriş yap")
+with st.form("giris_formu"):
+email = st.text_input("E-posta adresin")
+sifre = st.text_input("Şifren", type="password")
+giris_buton = st.form_submit_button("Giriş Yap", use_container_width=True)
+if giris_buton:
+if not email or not sifre:
+st.warning("E-posta ve şifreni doldur.")
+else:
+try:
+cevap = supabase.auth.sign_in_with_password({
+"email": email.strip(),
+"password": sifre
+})
+giris_yap(cevap.session)
+except Exception as e:
+st.error("Giriş başarısız.")
+st.code(f"{type(e).name}: {str(e)[:400]}")
+with kayit_tab:
+st.subheader("Yeni hesap oluştur")
+with st.form("kayit_formu"):
+username = st.text_input("Kullanıcı adı")
+yeni_email = st.text_input("E-posta adresin")
+yeni_sifre = st.text_input("Şifren", type="password")
+sifre_tekrar = st.text_input("Şifreni tekrar yaz", type="password")
+kayit_buton = st.form_submit_button("Hesap Oluştur", use_container_width=True)
+if kayit_buton:
+if not username.strip() or not yeni_email.strip() or not yeni_sifre:
+st.warning("Bütün alanları doldur.")
+elif yeni_sifre != sifre_tekrar:
+st.error("Şifreler aynı değil.")
+elif len(yeni_sifre) < 6:
+st.error("Şifren en az 6 karakter olmalı.")
+else:
+try:
+cevap = supabase.auth.sign_up({
+"email": yeni_email.strip(),
+"password": yeni_sifre,
+"options": {
+"data": {"username": username.strip()}
+}
+})
+if cevap.session:
+giris_yap(cevap.session)
+else:
+st.success(
+"Hesabın oluşturuldu! E-postana gelen doğrulama bağlantısına tıkla. "
+"Sonra giriş yapabilirsin."
+)
+except Exception as e:
+st.error("Kayıt işlemi başarısız oldu.")
+st.code(f"{type(e).name}: {str(e)[:400]}")
 
-    giris_tab, kayit_tab = st.tabs(["🔐 Giriş Yap", "📝 Hesap Oluştur"])
-
-    with giris_tab:
-        st.subheader("Hesabına giriş yap")
-
-        with st.form("giris_formu"):
-            email = st.text_input("E-posta adresin")
-            sifre = st.text_input("Şifren", type="password")
-            giris_buton = st.form_submit_button("Giriş Yap", use_container_width=True)
-
-        if giris_buton:
-            if not email or not sifre:
-                st.warning("E-posta ve şifreni doldur.")
-            else:
-                try:
-                    cevap = supabase.auth.sign_in_with_password({
-                        "email": email.strip(),
-                        "password": sifre
-                    })
-                    giris_yap(cevap.session)
-                except Exception as e:
-                    st.error("Giriş başarısız.")
-                    st.code(f"{type(e).__name__}: {str(e)[:400]}")
-
-    with kayit_tab:
-        st.subheader("Yeni hesap oluştur")
-
-        with st.form("kayit_formu"):
-            username = st.text_input("Kullanıcı adı")
-            yeni_email = st.text_input("E-posta adresin")
-            yeni_sifre = st.text_input("Şifren", type="password")
-            sifre_tekrar = st.text_input("Şifreni tekrar yaz", type="password")
-            kayit_buton = st.form_submit_button("Hesap Oluştur", use_container_width=True)
-
-        if kayit_buton:
-            if not username.strip() or not yeni_email.strip() or not yeni_sifre:
-                st.warning("Bütün alanları doldur.")
-            elif yeni_sifre != sifre_tekrar:
-                st.error("Şifreler aynı değil.")
-            elif len(yeni_sifre) < 6:
-                st.error("Şifren en az 6 karakter olmalı.")
-            else:
-                try:
-                    cevap = supabase.auth.sign_up({
-                        "email": yeni_email.strip(),
-                        "password": yeni_sifre,
-                        "options": {
-                            "data": {"username": username.strip()}
-                        }
-                    })
-
-                    if cevap.session:
-                        giris_yap(cevap.session)
-                    else:
-                        st.success(
-                            "Hesabın oluşturuldu! E-postana gelen doğrulama bağlantısına tıkla. "
-                            "Sonra giriş yapabilirsin."
-                        )
-                except Exception as e:
-                    st.error("Kayıt işlemi başarısız oldu.")
-                    st.code(f"{type(e).__name__}: {str(e)[:400]}")
-
-
-# ---------------- ÖĞRENCİ UYGULAMASI ----------------
+---------------- ÖĞRENCİ UYGULAMASI ----------------
 
 else:
-    try:
-        profil = profil_getir()
-
-        if profil is None:
-            st.error("Profilin bulunamadı. Çıkış yapıp tekrar giriş yap.")
-            st.stop()
-
-        username = html.escape(str(profil.get("username", "Öğrenci")))
-        puan = int(profil.get("points", 0) or 0)
-        cozulen = int(profil.get("solved_count", 0) or 0)
-
-        st.markdown("""
-        <div class="hero">
-            <h1>🎓 LGS <span class="gold">AKADEMİ</span></h1>
-            <p>Kendine inan, çalış ve hedefine ulaş!</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-        sayfalar = [
-            "🏠 Ana Sayfa",
-            "📚 Dersler",
-            "✏️ Soru Çöz",
-            "📊 İstatistikler",
-            "👤 Profilim"
-        ]
-
-        secilen_sayfa = st.radio(
-            "Ana Menü",
-            sayfalar,
-            horizontal=True,
-            key="ana_menu",
-            label_visibility="collapsed"
-        )
-
-        st.divider()
-
-        # ---------------- ANA SAYFA ----------------
-
-        if secilen_sayfa == "🏠 Ana Sayfa":
-
-            st.markdown(
-                f'<div class="welcome">👋 Merhaba, {username}!</div>',
-                unsafe_allow_html=True
-            )
-            st.markdown(
-                '<div class="subtitle">Bugün LGS hedefin için bir adım daha atmaya hazır mısın?</div>',
-                unsafe_allow_html=True
-            )
-
-            col1, col2, col3 = st.columns(3)
-
-            with col1:
-                st.markdown(f"""
-                <div class="stat-card">
-                    <div class="stat-icon">🏆</div>
-                    <div class="stat-label">TOPLAM PUANIN</div>
-                    <div class="stat-number">{puan}</div>
-                    <div class="stat-note">Başarı puanın</div>
-                </div>
-                """, unsafe_allow_html=True)
-
-            with col2:
-                st.markdown(f"""
-                <div class="stat-card">
-                    <div class="stat-icon">📝</div>
-                    <div class="stat-label">ÇÖZÜLEN SORU</div>
-                    <div class="stat-number">{cozulen}</div>
-                    <div class="stat-note">Cevapladığın toplam soru</div>
-                </div>
-                """, unsafe_allow_html=True)
-
-            with col3:
-                st.markdown("""
-                <div class="stat-card">
-                    <div class="stat-icon">📚</div>
-                    <div class="stat-label">DERS SAYISI</div>
-                    <div class="stat-number">6</div>
-                    <div class="stat-note">LGS dersleri</div>
-                </div>
-                """, unsafe_allow_html=True)
-
-            st.markdown('<div class="section-title">⚡ Hızlı Başlangıç</div>', unsafe_allow_html=True)
-
-            q1, q2, q3, q4 = st.columns(4)
-
-            with q1:
-                st.markdown("""
-                <div class="quick-card">
-                    <div class="quick-icon">📚</div>
-                    <h3>Dersleri Gör</h3>
-                    <p>Tüm derslere göz at.</p>
-                </div>
-                """, unsafe_allow_html=True)
-                st.button("Derslere Git", key="hizli_ders", use_container_width=True,
-                          on_click=sayfaya_git, args=("📚 Dersler",))
-
-            with q2:
-                st.markdown("""
-                <div class="quick-card" style="background:linear-gradient(120deg,#7041D8,#4924A8)">
-                    <div class="quick-icon">✏️</div>
-                    <h3>Hemen Soru Çöz</h3>
-                    <p>Bilgini test et.</p>
-                </div>
-                """, unsafe_allow_html=True)
-                st.button("Soru Çöz", key="hizli_soru", use_container_width=True,
-                          on_click=sayfaya_git, args=("✏️ Soru Çöz",))
-
-            with q3:
-                st.markdown("""
-                <div class="quick-card" style="background:linear-gradient(120deg,#0AAE91,#087D70)">
-                    <div class="quick-icon">📊</div>
-                    <h3>İstatistikler</h3>
-                    <p>Gelişimini takip et.</p>
-                </div>
-                """, unsafe_allow_html=True)
-                st.button("İstatistiklere Git", key="hizli_istatistik", use_container_width=True,
-                          on_click=sayfaya_git, args=("📊 İstatistikler",))
-
-            with q4:
-                st.markdown("""
-                <div class="quick-card" style="background:linear-gradient(120deg,#F0A21A,#D8750C)">
-                    <div class="quick-icon">👤</div>
-                    <h3>Profilim</h3>
-                    <p>Hesabını görüntüle.</p>
-                </div>
-                """, unsafe_allow_html=True)
-                st.button("Profilime Git", key="hizli_profil", use_container_width=True,
-                          on_click=sayfaya_git, args=("👤 Profilim",))
-
-            st.markdown("<br>", unsafe_allow_html=True)
-
-            ilerleme = min(cozulen / toplam_soru, 1.0) if toplam_soru else 0.0
-
-            st.markdown("""
-            <div class="message-card">
-                <h3>💡 Günün Mesajı</h3>
-                <p><i>“Başarı bir günde gelmez. Her gün attığın küçük adımlar seni hedefine yaklaştırır.”</i></p>
-                <p><b>Hayallerine bir adım daha yakınsın!</b> 🚀</p>
-            </div>
-            """, unsafe_allow_html=True)
-
-            st.markdown('<div class="section-title">🎯 Soru Bankası İlerlemen</div>', unsafe_allow_html=True)
-            st.progress(ilerleme)
-            st.write(f"Soru bankasındaki {toplam_soru} sorudan {min(cozulen, toplam_soru)} tanesini çözdün.")
-
-            st.markdown("""
-            <div class="reminder-card">
-                <h3>⭐ Unutma!</h3>
-                <p>LGS'de başarılı olmak için düzenli çalışmak en önemli adımdır.</p>
-                <h3 style="color:#1555B5!important;">Sen başarabilirsin! 💙</h3>
-            </div>
-            """, unsafe_allow_html=True)
-
-        # ---------------- DERSLER ----------------
-
-        elif secilen_sayfa == "📚 Dersler":
-
-            sayfa_basligi("📚 LGS Dersleri", "Çalışmak istediğin dersi seç ve hedeflerine yaklaş.")
-
-            for i in range(0, len(dersler), 2):
-                cols = st.columns(2)
-
-                for j, col in enumerate(cols):
-                    index = i + j
-                    if index >= len(dersler):
-                        continue
-
-                    ders = dersler[index]
-                    ikon = ders_ikonlari[ders]
-                    n_soru = ders_soru_sayisi(ders)
-                    n_konu = len(SORULAR.get(ders, {}))
-
-                    if n_soru:
-                        aciklama = f"{n_konu} konu • {n_soru} soru"
-                    else:
-                        aciklama = "Bu dersin içerikleri yakında eklenecek."
-
-                    with col:
-                        st.markdown(f"""
-                        <div class="course-card">
-                            <div class="course-icon">{ikon}</div>
-                            <h3>{ders}</h3>
-                            <p>{aciklama}</p>
-                            <div class="gold-line"></div>
-                        </div>
-                        """, unsafe_allow_html=True)
-
-                        if n_soru:
-                            st.button(f"{ders} Sorularına Git", key=f"ders_{index}",
-                                      use_container_width=True, on_click=derse_git,
-                                      args=(ders,))
-                        else:
-                            st.button("Yakında Eklenecek", key=f"ders_{index}",
-                                      disabled=True, use_container_width=True)
-
-        # ---------------- SORU ÇÖZ ----------------
-
-        elif secilen_sayfa == "✏️ Soru Çöz":
-
-            sayfa_basligi("✏️ Soru Çöz", "Bilgini test et, doğru cevaplarla puan kazan!")
-
-            ders = st.selectbox("Ders seç:", dersler, key="soru_ders")
-            konular = list(SORULAR.get(ders, {}).keys())
-
-            if not konular:
-                st.info("Bu dersin soruları çok yakında eklenecek.")
-
-            else:
-                st.markdown(f"### {ders_ikonlari[ders]} {ders}")
-
-                konu = st.selectbox(
-                    "Konu seç:",
-                    konular,
-                    key=f"soru_konu_{ders}"
-                )
-
-                secim = (ders, konu)
-                if secim != st.session_state.soru_konu_secimi:
-                    st.session_state.soru_konu_secimi = secim
-                    st.session_state.soru_index = 0
-                    st.rerun()
-
-                sorular = SORULAR[ders][konu]
-                soru_index = st.session_state.soru_index
-
-                if soru_index >= len(sorular):
-                    soru_index = 0
-                    st.session_state.soru_index = 0
-
-                st.caption(f"Bu konuda {len(sorular)} soru bulunuyor.")
-
-                soru_goster(ders, konu, soru_index)
-
-                st.caption(
-                    "Not: Önceki sorularına döndüğünde cevapların korunur. "
-                    "Aynı sorudan ikinci kez puan kazanamazsın."
-                )
-
-                if soru_index == len(sorular) - 1:
-                    st.success("🎉 Bu konunun son sorusundasın!")
-
-        # ---------------- İSTATİSTİKLER ----------------
-
-        elif secilen_sayfa == "📊 İstatistikler":
-
-            sayfa_basligi("📊 İstatistiklerim", "Çalışma durumunu ve gelişimini takip et.")
-
-            col1, col2 = st.columns(2)
-            col1.metric("🏆 Toplam Puan", puan)
-            col2.metric("📝 Çözülen Soru", cozulen)
-
-            st.markdown("### 📈 Soru İlerlemem")
-
-            ilerleme = min(cozulen / toplam_soru, 1.0) if toplam_soru else 0.0
-            st.progress(ilerleme)
-
-            st.write(f"Soru bankasında toplam {toplam_soru} soru bulunuyor.")
-            st.write(f"Profilinde kayıtlı çözülen soru sayısı: {cozulen}")
-
-            st.caption(
-                "Bu gösterge toplam çözülen soru sayısını esas alır; "
-                "doğru cevap yüzdesi değildir."
-            )
-
-        # ---------------- PROFİL ----------------
-
-        elif secilen_sayfa == "👤 Profilim":
-
-            sayfa_basligi("👤 Öğrenci Profilim", "Hesap bilgilerini ve başarı durumunu görüntüle.")
-
-            st.markdown(f"""
-            <div class="course-card">
-                <div class="course-icon">👤</div>
-                <h3>{username}</h3>
-                <p>LGS Akademi öğrencisi</p>
-                <div class="gold-line"></div>
-            </div>
-            """, unsafe_allow_html=True)
-
-            st.metric("🏆 Toplam Puan", puan)
-            st.metric("📝 Çözülen Soru", cozulen)
-
-            st.divider()
-            st.markdown("### ⚙️ Hesap İşlemleri")
-
-            if st.button("🚪 Güvenli Çıkış Yap", use_container_width=True):
-                cikis_yap()
-
-        st.divider()
-
-        st.markdown(
-            '<p style="text-align:center;color:#8492A8;font-size:13px;">🎓 LGS Akademi by Mert | Başarıya birlikte!</p>',
-            unsafe_allow_html=True
-        )
-
-    except Exception as e:
-        st.error("Uygulama yüklenirken bir hata oluştu.")
-        st.code(f"{type(e).__name__}: {str(e)[:400]}")
+try:
+profil = profil_getir()
+if profil is None:
+st.error("Profilin bulunamadı. Çıkış yapıp tekrar giriş yap.")
+st.stop()
+username = html.escape(str(profil.get("username", "Öğrenci")))
+puan = int(profil.get("points", 0) or 0)
+cozulen = int(profil.get("solved_count", 0) or 0)
+st.markdown("""
+
+🎓 LGS AKADEMİ
+Kendine inan, çalış ve hedefine ulaş!
+""", unsafe_allow_html=True)
+sayfalar = [
+"🏠 Ana Sayfa",
+"📚 Dersler",
+"✏️ Soru Çöz",
+"📊 İstatistikler",
+"👤 Profilim"
+]
+secilen_sayfa = st.radio(
+"Ana Menü",
+sayfalar,
+horizontal=True,
+key="ana_menu",
+label_visibility="collapsed"
+)
+st.divider()
+# ---------------- ANA SAYFA ----------------
+if secilen_sayfa == "🏠 Ana Sayfa":
+st.markdown(
+f'👋 Merhaba, {username}!',
+unsafe_allow_html=True
+)
+st.markdown(
+'Bugün LGS hedefin için bir adım daha atmaya hazır mısın?',
+unsafe_allow_html=True
+)
+col1, col2, col3 = st.columns(3)
+with col1:
+st.markdown(f"""
+
+🏆
+TOPLAM PUANIN
+{puan}
+Başarı puanın
+
+""", unsafe_allow_html=True)
+with col2:
+st.markdown(f"""
+
+📝
+ÇÖZÜLEN SORU
+{cozulen}
+Cevapladığın toplam soru
+
+""", unsafe_allow_html=True)
+with col3:
+st.markdown("""
+
+📚
+DERS SAYISI
+6
+LGS dersleri
+
+""", unsafe_allow_html=True)
+st.markdown('⚡ Hızlı Başlangıç', unsafe_allow_html=True)
+q1, q2, q3, q4 = st.columns(4)
+with q1:
+st.markdown("""
+
+📚
+Dersleri Gör
+Tüm derslere göz at.
+""", unsafe_allow_html=True)
+st.button("Derslere Git", key="hizli_ders", use_container_width=True,
+on_click=sayfaya_git, args=("📚 Dersler",))
+with q2:
+st.markdown("""
+
+✏️
+Hemen Soru Çöz
+Bilgini test et.
+""", unsafe_allow_html=True)
+st.button("Soru Çöz", key="hizli_soru", use_container_width=True,
+on_click=sayfaya_git, args=("✏️ Soru Çöz",))
+with q3:
+st.markdown("""
+
+📊
+İstatistikler
+Gelişimini takip et.
+""", unsafe_allow_html=True)
+st.button("İstatistiklere Git", key="hizli_istatistik", use_container_width=True,
+on_click=sayfaya_git, args=("📊 İstatistikler",))
+with q4:
+st.markdown("""
+
+👤
+Profilim
+Hesabını görüntüle.
+""", unsafe_allow_html=True)
+st.button("Profilime Git", key="hizli_profil", use_container_width=True,
+on_click=sayfaya_git, args=("👤 Profilim",))
+st.markdown("
+", unsafe_allow_html=True)
+ilerleme = min(cozulen / toplam_soru, 1.0) if toplam_soru else 0.0
+st.markdown("""
+
+💡 Günün Mesajı
+“Başarı bir günde gelmez. Her gün attığın küçük adımlar seni hedefine yaklaştırır.”
+Hayallerine bir adım daha yakınsın! 🚀
+""", unsafe_allow_html=True)
+st.markdown('🎯 Soru Bankası İlerlemen', unsafe_allow_html=True)
+st.progress(ilerleme)
+st.write(f"Soru bankasındaki {toplam_soru} sorudan {min(cozulen, toplam_soru)} tanesini çözdün.")
+st.markdown("""
+
+⭐ Unutma!
+LGS'de başarılı olmak için düzenli çalışmak en önemli adımdır.
+Sen başarabilirsin! 💙
+
+""", unsafe_allow_html=True)
+# ---------------- DERSLER ----------------
+elif secilen_sayfa == "📚 Dersler":
+sayfa_basligi("📚 LGS Dersleri", "Çalışmak istediğin dersi seç ve hedeflerine yaklaş.")
+for i in range(0, len(dersler), 2):
+cols = st.columns(2)
+for j, col in enumerate(cols):
+index = i + j
+if index >= len(dersler):
+continue
+ders = dersler[index]
+ikon = ders_ikonlari[ders]
+n_soru = ders_soru_sayisi(ders)
+n_konu = len(SORULAR.get(ders, {}))
+if n_soru:
+aciklama = f"{n_konu} konu • {n_soru} soru"
+else:
+aciklama = "Bu dersin içerikleri yakında eklenecek."
+with col:
+st.markdown(f"""
+
+{ikon}
+{ders}
+{aciklama}
+""", unsafe_allow_html=True)
+if n_soru:
+st.button(f"{ders} Sorularına Git", key=f"ders_{index}",
+use_container_width=True, on_click=derse_git,
+args=(ders,))
+else:
+st.button("Yakında Eklenecek", key=f"ders_{index}",
+disabled=True, use_container_width=True)
+# ---------------- SORU ÇÖZ ----------------
+elif secilen_sayfa == "✏️ Soru Çöz":
+sayfa_basligi("✏️ Soru Çöz", "Bilgini test et, doğru cevaplarla puan kazan!")
+ders = st.selectbox("Ders seç:", dersler, key="soru_ders")
+konular = list(SORULAR.get(ders, {}).keys())
+if not konular:
+st.info("Bu dersin soruları çok yakında eklenecek.")
+else:
+st.markdown(f"### {ders_ikonlari[ders]} {ders}")
+konu = st.selectbox(
+"Konu seç:",
+konular,
+key=f"soru_konu_{ders}"
+)
+secim = (ders, konu)
+if secim != st.session_state.soru_konu_secimi:
+st.session_state.soru_konu_secimi = secim
+st.session_state.soru_index = 0
+st.rerun()
+sorular = SORULAR[ders][konu]
+soru_index = st.session_state.soru_index
+if soru_index >= len(sorular):
+soru_index = 0
+st.session_state.soru_index = 0
+st.caption(f"Bu konuda {len(sorular)} soru bulunuyor.")
+soru_goster(ders, konu, soru_index)
+st.caption(
+"Not: Önceki sorularına döndüğünde cevapların korunur. "
+"Aynı sorudan ikinci kez puan kazanamazsın."
+)
+if soru_index == len(sorular) - 1:
+st.success("🎉 Bu konunun son sorusundasın!")
+# ---------------- İSTATİSTİKLER ----------------
+elif secilen_sayfa == "📊 İstatistikler":
+sayfa_basligi("📊 İstatistiklerim", "Çalışma durumunu ve gelişimini takip et.")
+col1, col2 = st.columns(2)
+col1.metric("🏆 Toplam Puan", puan)
+col2.metric("📝 Çözülen Soru", cozulen)
+st.markdown("### 📈 Soru İlerlemem")
+ilerleme = min(cozulen / toplam_soru, 1.0) if toplam_soru else 0.0
+st.progress(ilerleme)
+st.write(f"Soru bankasında toplam {toplam_soru} soru bulunuyor.")
+st.write(f"Profilinde kayıtlı çözülen soru sayısı: {cozulen}")
+st.caption(
+"Bu gösterge toplam çözülen soru sayısını esas alır; "
+"doğru cevap yüzdesi değildir."
+)
+# ---------------- PROFİL ----------------
+elif secilen_sayfa == "👤 Profilim":
+sayfa_basligi("👤 Öğrenci Profilim", "Hesap bilgilerini ve başarı durumunu görüntüle.")
+st.markdown(f"""
+
+👤
+{username}
+LGS Akademi öğrencisi
+""", unsafe_allow_html=True)
+st.metric("🏆 Toplam Puan", puan)
+st.metric("📝 Çözülen Soru", cozulen)
+st.divider()
+st.markdown("### ⚙️ Hesap İşlemleri")
+if st.button("🚪 Güvenli Çıkış Yap", use_container_width=True):
+cikis_yap()
+st.divider()
+st.markdown(
+'🎓 LGS Akademi by Mert | Başarıya birlikte!',
+unsafe_allow_html=True
+)
+except Exception as e:
+st.error("Bir hata oluştu.")
+st.code(f"{type(e).name}: {str(e)[:400]}")
