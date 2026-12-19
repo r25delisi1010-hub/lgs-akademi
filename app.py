@@ -1,4 +1,5 @@
 
+
 import streamlit as st
 
 st.set_page_config(
@@ -259,3 +260,4 @@ st.caption(
     f"{konu} | Toplam {len(sorular)} soru"
 )
 
+st.write("LGS AKADEMİ TEST")
