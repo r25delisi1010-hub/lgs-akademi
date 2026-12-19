@@ -6,8 +6,6 @@ Supabase giriş, kayıt, profil, question_attempts ve record_answer RPC yapısı
 """
 
 import html
-import io
-import json
 import random
 from datetime import date
 
@@ -3354,18 +3352,20 @@ VISUAL_TYPE_LABELS = {
 }
 
 
-@st.cache_data(show_spinner=False, max_entries=128)
-def _render_chart_png(visual_json):
-    visual = json.loads(visual_json)
-    vtype = visual.get("type", "")
-    fig, ax = plt.subplots(figsize=(6.8, 3.0), dpi=120)
-    fig.patch.set_facecolor("#FFFFFF")
-    ax.set_facecolor("#F8FAFC")
+def render_question_visual(visual):
+    if not visual:
+        return
 
-    if vtype == "bar_chart":
+    vtype = visual.get("type", "")
+    title = html.escape(str(visual.get("title", "")))
+
+    if vtype == "bar_chart" and HAS_MATPLOTLIB:
         labels = visual.get("labels", [])
         values = visual.get("values", [])
         color = visual.get("color", "#2563EB")
+        fig, ax = plt.subplots(figsize=(6.8, 3.1), dpi=130)
+        fig.patch.set_facecolor("#FFFFFF")
+        ax.set_facecolor("#F8FAFC")
         bars = ax.bar(labels, values, color=color, width=0.56, edgecolor="#0F172A", linewidth=0.4)
         ax.set_title(visual.get("title", ""), fontsize=11, fontweight="bold", color="#0F2547", pad=10)
         ax.set_xlabel(visual.get("xlabel", ""), fontsize=9, color="#334155")
@@ -3379,11 +3379,17 @@ def _render_chart_png(visual_json):
         for bar, val in zip(bars, values):
             ax.text(bar.get_x() + bar.get_width() / 2, val + ymax * 0.03,
                     str(val), ha="center", va="bottom", fontsize=9, fontweight="bold", color="#0F2547")
+        plt.tight_layout()
+        st.pyplot(fig, use_container_width=False)
+        plt.close(fig)
 
-    elif vtype == "line_chart":
+    elif vtype == "line_chart" and HAS_MATPLOTLIB:
         labels = visual.get("labels", [])
         values = visual.get("values", [])
         color = visual.get("color", "#0EA5E9")
+        fig, ax = plt.subplots(figsize=(6.8, 3.1), dpi=130)
+        fig.patch.set_facecolor("#FFFFFF")
+        ax.set_facecolor("#F8FAFC")
         ax.plot(labels, values, marker="o", linewidth=2.6, markersize=8, color=color)
         ax.fill_between(range(len(labels)), values, color=color, alpha=0.10)
         ax.set_title(visual.get("title", ""), fontsize=11, fontweight="bold", color="#0F2547", pad=10)
@@ -3399,8 +3405,11 @@ def _render_chart_png(visual_json):
         for i, val in enumerate(values):
             ax.text(i, val + span * 0.08, str(val), ha="center", fontsize=9,
                     fontweight="bold", color="#0F2547")
+        plt.tight_layout()
+        st.pyplot(fig, use_container_width=False)
+        plt.close(fig)
 
-    elif vtype == "grouped_bar":
+    elif vtype == "grouped_bar" and HAS_MATPLOTLIB:
         labels = visual.get("labels", [])
         s1 = visual.get("series1", [])
         s2 = visual.get("series2", [])
@@ -3408,6 +3417,9 @@ def _render_chart_png(visual_json):
         n2 = visual.get("series2_name", "Grup 2")
         x = list(range(len(labels)))
         width = 0.35
+        fig, ax = plt.subplots(figsize=(6.8, 3.1), dpi=130)
+        fig.patch.set_facecolor("#FFFFFF")
+        ax.set_facecolor("#F8FAFC")
         b1 = ax.bar([i - width / 2 for i in x], s1, width, label=n1, color="#1654A4")
         b2 = ax.bar([i + width / 2 for i in x], s2, width, label=n2, color="#F59E0B")
         ax.set_title(visual.get("title", ""), fontsize=11, fontweight="bold", color="#0F2547", pad=10)
@@ -3425,85 +3437,9 @@ def _render_chart_png(visual_json):
                 h = bar.get_height()
                 ax.text(bar.get_x() + bar.get_width() / 2, h + ymax * 0.03,
                         str(int(h)), ha="center", fontsize=9, fontweight="bold", color="#0F2547")
-
-    plt.tight_layout()
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=120, bbox_inches="tight")
-    plt.close(fig)
-    return buf.getvalue()
-
-
-@st.cache_data(show_spinner=False, max_entries=32)
-def _render_home_progress_png(names_tuple, pcts_tuple):
-    fig, ax = plt.subplots(figsize=(10.2, 3.0), dpi=115)
-    fig.patch.set_facecolor("#FFFFFF")
-    ax.set_facecolor("#F8FAFC")
-    bars = ax.bar(list(names_tuple), list(pcts_tuple), color="#1654A4", width=0.58)
-    ax.set_ylim(0, 115)
-    ax.set_ylabel("Tamamlama (%)", fontsize=9)
-    ax.set_title("8 Konuda Soru Çözüm İlerlemen (%)", fontsize=11, fontweight="bold", color="#0F2547")
-    ax.grid(axis="y", linestyle="--", alpha=0.45)
-    ax.set_axisbelow(True)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    plt.xticks(rotation=15, ha="right", fontsize=8)
-    for bar, pct in zip(bars, pcts_tuple):
-        ax.text(bar.get_x() + bar.get_width() / 2, pct + 3, f"%{pct}",
-                ha="center", fontsize=8.5, fontweight="bold", color="#0F2547")
-    plt.tight_layout()
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=115, bbox_inches="tight")
-    plt.close(fig)
-    return buf.getvalue()
-
-
-@st.cache_data(show_spinner=False, max_entries=32)
-def _render_pie_png(correct_count, wrong_count):
-    fig, ax = plt.subplots(figsize=(4.4, 3.0), dpi=115)
-    ax.pie(
-        [correct_count, wrong_count],
-        labels=["Doğru", "Yanlış"],
-        colors=["#10B981", "#EF4444"],
-        autopct="%1.0f%%",
-        startangle=90,
-        wedgeprops={"edgecolor": "white", "linewidth": 2},
-    )
-    ax.set_title("Genel Doğru/Yanlış", fontsize=11, fontweight="bold")
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=115, bbox_inches="tight")
-    plt.close(fig)
-    return buf.getvalue()
-
-
-@st.cache_data(show_spinner=False, max_entries=32)
-def _render_topic_stats_png(labels_tuple, cors_tuple, wrgs_tuple):
-    x = list(range(len(labels_tuple)))
-    w = 0.36
-    fig, ax = plt.subplots(figsize=(7.2, 3.2), dpi=115)
-    ax.bar([i - w / 2 for i in x], list(cors_tuple), w, label="Doğru", color="#10B981")
-    ax.bar([i + w / 2 for i in x], list(wrgs_tuple), w, label="Yanlış", color="#EF4444")
-    ax.set_xticks(x)
-    ax.set_xticklabels(list(labels_tuple), rotation=20, ha="right", fontsize=8)
-    ax.legend(frameon=False)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    plt.tight_layout()
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=115, bbox_inches="tight")
-    plt.close(fig)
-    return buf.getvalue()
-
-
-def render_question_visual(visual):
-    if not visual:
-        return
-
-    vtype = visual.get("type", "")
-    title = html.escape(str(visual.get("title", "")))
-
-    if vtype in ("bar_chart", "line_chart", "grouped_bar") and HAS_MATPLOTLIB:
-        v_json = json.dumps(visual, ensure_ascii=False, sort_keys=True)
-        st.image(_render_chart_png(v_json), use_container_width=False)
+        plt.tight_layout()
+        st.pyplot(fig, use_container_width=False)
+        plt.close(fig)
 
     elif vtype == "table":
         headers_html = "".join(f"<th>{html.escape(str(h))}</th>" for h in visual.get("headers", []))
@@ -4079,11 +4015,25 @@ if page == "Ana Sayfa":
         topic_pcts.append(round(t_done / len(t_ids) * 100))
 
     if HAS_MATPLOTLIB:
-        short_names = tuple(
-            t.replace("'nin Yazımı", "").replace("'nın Yazımı", "").replace("Ekinin Yazımı", "").replace("Kullanımı", "").strip()
-            for t in topic_names
-        )
-        st.image(_render_home_progress_png(short_names, tuple(topic_pcts)), use_container_width=True)
+        fig, ax = plt.subplots(figsize=(10.5, 3.2), dpi=130)
+        fig.patch.set_facecolor("#FFFFFF")
+        ax.set_facecolor("#F8FAFC")
+        short_names = [t.replace("'nin Yazımı", "").replace("'nın Yazımı", "").replace("Ekinin Yazımı", "").replace("Kullanımı", "").strip() for t in topic_names]
+        bars = ax.bar(short_names, topic_pcts, color="#1654A4", width=0.58)
+        ax.set_ylim(0, 115)
+        ax.set_ylabel("Tamamlama (%)", fontsize=9)
+        ax.set_title("8 Konuda Soru Çözüm İlerlemen (%)", fontsize=11, fontweight="bold", color="#0F2547")
+        ax.grid(axis="y", linestyle="--", alpha=0.45)
+        ax.set_axisbelow(True)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        plt.xticks(rotation=15, ha="right", fontsize=8)
+        for bar, pct in zip(bars, topic_pcts):
+            ax.text(bar.get_x() + bar.get_width() / 2, pct + 3, f"%{pct}",
+                    ha="center", fontsize=8.5, fontweight="bold", color="#0F2547")
+        plt.tight_layout()
+        st.pyplot(fig, use_container_width=True)
+        plt.close(fig)
     else:
         st.bar_chart({t: p for t, p in zip(topic_names, topic_pcts)})
 
@@ -4436,7 +4386,18 @@ elif page == "İstatistikler":
     with g1:
         st.subheader("Doğru / Yanlış Dağılımı")
         if HAS_MATPLOTLIB and (correct_count + wrong_count) > 0:
-            st.image(_render_pie_png(correct_count, wrong_count), use_container_width=True)
+            fig, ax = plt.subplots(figsize=(4.4, 3.2), dpi=130)
+            ax.pie(
+                [correct_count, wrong_count],
+                labels=["Doğru", "Yanlış"],
+                colors=["#10B981", "#EF4444"],
+                autopct="%1.0f%%",
+                startangle=90,
+                wedgeprops={"edgecolor": "white", "linewidth": 2},
+            )
+            ax.set_title("Genel Doğru/Yanlış", fontsize=11, fontweight="bold")
+            st.pyplot(fig, use_container_width=True)
+            plt.close(fig)
         else:
             st.bar_chart({"Soru Sayısı": {"Doğru": correct_count, "Yanlış": wrong_count}})
 
@@ -4459,10 +4420,22 @@ elif page == "İstatistikler":
     with g2:
         st.subheader("Konu Bazlı Doğru ve Yanlış")
         if HAS_MATPLOTLIB:
-            labels = tuple(s["Konu"].replace("'nin Yazımı", "").replace("'nın Yazımı", "").replace("Ekinin Yazımı", "").strip() for s in topic_stats)
-            cors = tuple(s["Doğru"] for s in topic_stats)
-            wrgs = tuple(s["Yanlış"] for s in topic_stats)
-            st.image(_render_topic_stats_png(labels, cors, wrgs), use_container_width=True)
+            labels = [s["Konu"].replace("'nin Yazımı", "").replace("'nın Yazımı", "").replace("Ekinin Yazımı", "").strip() for s in topic_stats]
+            cors = [s["Doğru"] for s in topic_stats]
+            wrgs = [s["Yanlış"] for s in topic_stats]
+            x = list(range(len(labels)))
+            w = 0.36
+            fig, ax = plt.subplots(figsize=(7.2, 3.4), dpi=130)
+            ax.bar([i - w / 2 for i in x], cors, w, label="Doğru", color="#10B981")
+            ax.bar([i + w / 2 for i in x], wrgs, w, label="Yanlış", color="#EF4444")
+            ax.set_xticks(x)
+            ax.set_xticklabels(labels, rotation=20, ha="right", fontsize=8)
+            ax.legend(frameon=False)
+            ax.spines["top"].set_visible(False)
+            ax.spines["right"].set_visible(False)
+            plt.tight_layout()
+            st.pyplot(fig, use_container_width=True)
+            plt.close(fig)
 
     st.subheader("Konu Bazlı Başarı Yüzdeleri")
     for s in topic_stats:
