@@ -1,11 +1,23 @@
 
 import streamlit as st
+from supabase import create_client
 
 st.set_page_config(
     page_title="LGS Akademi by Mert",
     page_icon="🎓",
     layout="centered"
 )
+
+# ---------------- SUPABASE BAĞLANTISI ----------------
+
+try:
+    supabase = create_client(
+        st.secrets["SUPABASE_URL"],
+        st.secrets["SUPABASE_KEY"]
+    )
+except Exception:
+    st.error("Supabase bağlantısı kurulamadı. Secrets ayarlarını kontrol et.")
+    st.stop()
 
 # ---------------- SORU BANKASI ----------------
 
@@ -134,12 +146,12 @@ soru_bankasi = {
         {
             "soru": "Hangisinin yazımı doğrudur?",
             "secenekler": [
-                "A) 3'er",
-                "B) 3'er",
-                "C) 3'te",
-                "D) 3'üncü"
+                "A) 8 inci",
+                "B) 8'inci",
+                "C) 8.'inci",
+                "D) 8 inci."
             ],
-            "cevap": "D) 3'üncü",
+            "cevap": "B) 8'inci",
             "aciklama": "Sıra sayıları rakamla yazıldığında kesme işareti kullanılır."
         },
         {
@@ -213,15 +225,15 @@ st.markdown("""
 }
 .main-title {
     background: linear-gradient(120deg, #123B8B, #3979EA);
-    padding: 30px 15px;
+    padding: 28px 15px;
     border-radius: 20px;
     color: white;
     text-align: center;
-    margin-bottom: 25px;
+    margin-bottom: 22px;
 }
 .main-title h1 {
     color: white;
-    font-size: 36px;
+    font-size: 35px;
 }
 .main-title p {
     color: #E5EDFF;
@@ -232,7 +244,7 @@ st.markdown("""
     border: 0;
     border-radius: 12px;
     font-weight: bold;
-    min-height: 45px;
+    min-height: 43px;
 }
 .stButton > button:hover {
     background: #1746A2;
@@ -241,119 +253,288 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------- OTURUM BİLGİLERİ ----------------
+# ---------------- OTURUM ----------------
 
-if "sayfa" not in st.session_state:
-    st.session_state.sayfa = "ana"
+if "access_token" not in st.session_state:
+    st.session_state.access_token = None
 
-if "puan" not in st.session_state:
-    st.session_state.puan = 0
+if "refresh_token" not in st.session_state:
+    st.session_state.refresh_token = None
 
-if "cevaplanan" not in st.session_state:
-    st.session_state.cevaplanan = []
+if "user_id" not in st.session_state:
+    st.session_state.user_id = None
 
-# ---------------- ANA MENÜ ----------------
+# Önceki giriş oturumunu yeniden bağla
+if st.session_state.access_token and st.session_state.refresh_token:
+    try:
+        supabase.auth.set_session(
+            st.session_state.access_token,
+            st.session_state.refresh_token
+        )
+    except Exception:
+        st.session_state.access_token = None
+        st.session_state.refresh_token = None
+        st.session_state.user_id = None
 
-if st.session_state.sayfa == "ana":
+# ---------------- YARDIMCI FONKSİYONLAR ----------------
+
+def giris_yap(session):
+    st.session_state.access_token = session.access_token
+    st.session_state.refresh_token = session.refresh_token
+    st.session_state.user_id = session.user.id
+    st.rerun()
+
+
+def profil_getir():
+    sonuc = (
+        supabase.table("profiles")
+        .select("*")
+        .eq("id", st.session_state.user_id)
+        .execute()
+    )
+    if sonuc.data:
+        return sonuc.data[0]
+    return None
+
+
+# ---------------- GİRİŞ VE KAYIT ----------------
+
+if not st.session_state.user_id:
 
     st.markdown("""
     <div class="main-title">
         <h1>🎓 LGS AKADEMİ</h1>
         <h3>BY MERT</h3>
-        <p>LGS yolculuğuna hoş geldin!</p>
-        <p>Başarıya giden yol bugün başlar.</p>
+        <p>Başarıya giden yol burada başlar!</p>
     </div>
     """, unsafe_allow_html=True)
 
-    st.subheader("📚 Dersini seç")
+    giris_tab, kayit_tab = st.tabs(["🔐 Giriş Yap", "📝 Hesap Oluştur"])
 
-    ders = st.selectbox(
-        "Hangi derste çalışmak istiyorsun?",
-        [
-            "Türkçe",
-            "Matematik (Yakında)",
-            "Fen Bilimleri (Yakında)",
-            "İnkılap Tarihi (Yakında)",
-            "İngilizce (Yakında)",
-            "Din Kültürü (Yakında)"
-        ]
-    )
+    with giris_tab:
+        st.subheader("Hesabına giriş yap")
 
-    st.info(f"🏆 Toplam puanın: {st.session_state.puan}")
+        with st.form("giris_formu"):
+            email = st.text_input("E-posta adresin")
+            sifre = st.text_input("Şifren", type="password")
+            giris_buton = st.form_submit_button(
+                "Giriş Yap",
+                use_container_width=True
+            )
 
-    if st.button("🚀 Derse Başla", use_container_width=True):
-        if ders == "Türkçe":
-            st.session_state.sayfa = "turkce"
+        if giris_buton:
+            if not email or not sifre:
+                st.warning("E-posta ve şifreni doldur.")
+            else:
+                try:
+                    cevap = supabase.auth.sign_in_with_password({
+                        "email": email,
+                        "password": sifre
+                    })
+                    giris_yap(cevap.session)
+                except Exception:
+                    st.error("Giriş başarısız. E-posta ve şifreni kontrol et.")
+
+    with kayit_tab:
+        st.subheader("Yeni hesap oluştur")
+
+        with st.form("kayit_formu"):
+            username = st.text_input("Kullanıcı adı")
+            yeni_email = st.text_input("E-posta adresin")
+            yeni_sifre = st.text_input(
+                "Şifren",
+                type="password"
+            )
+            sifre_tekrar = st.text_input(
+                "Şifreni tekrar yaz",
+                type="password"
+            )
+
+            kayit_buton = st.form_submit_button(
+                "Hesap Oluştur",
+                use_container_width=True
+            )
+
+        if kayit_buton:
+            if not username or not yeni_email or not yeni_sifre:
+                st.warning("Bütün alanları doldur.")
+            elif yeni_sifre != sifre_tekrar:
+                st.error("Şifreler aynı değil.")
+            elif len(yeni_sifre) < 6:
+                st.error("Şifren en az 6 karakter olmalı.")
+            else:
+                try:
+                    cevap = supabase.auth.sign_up({
+                        "email": yeni_email,
+                        "password": yeni_sifre,
+                        "options": {
+                            "data": {
+                                "username": username
+                            }
+                        }
+                    })
+
+                    if cevap.session:
+                        giris_yap(cevap.session)
+                    else:
+                        st.success(
+                            "Hesabın oluşturuldu! "
+                            "E-postana gelen doğrulama bağlantısına tıkla. "
+                            "Sonra giriş yapabilirsin."
+                        )
+
+                except Exception:
+                    st.error(
+                        "Kayıt başarısız. E-posta adresini kontrol et "
+                        "veya farklı bir adres dene."
+                    )
+
+# ---------------- ÖĞRENCİ PANELİ ----------------
+
+else:
+
+    try:
+        profil = profil_getir()
+
+        if profil is None:
+            st.error("Profilin bulunamadı. Lütfen çıkış yapıp tekrar giriş yap.")
+            st.stop()
+
+        st.markdown("""
+        <div class="main-title">
+            <h1>🎓 LGS AKADEMİ</h1>
+            <h3>ÖĞRENCİ PANELİ</h3>
+            <p>Başarıya giden yol bugün başlar!</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.subheader(
+            "Merhaba, " + profil["username"] + " 👋"
+        )
+
+        if st.button("🚪 Çıkış Yap"):
+            try:
+                supabase.auth.sign_out()
+            except Exception:
+                pass
+
+            st.session_state.access_token = None
+            st.session_state.refresh_token = None
+            st.session_state.user_id = None
             st.rerun()
+
+        st.divider()
+
+        st.subheader("👤 Öğrenci Profilim")
+
+        col1, col2 = st.columns(2)
+
+        col1.metric("🏆 Toplam Puan", profil["points"])
+        col2.metric("📝 Çözülen Soru", profil["solved_count"])
+
+        st.divider()
+
+        st.subheader("📚 Dersini seç")
+
+        ders = st.selectbox(
+            "Hangi derste çalışmak istiyorsun?",
+            [
+                "Türkçe",
+                "Matematik (Yakında)",
+                "Fen Bilimleri (Yakında)",
+                "İnkılap Tarihi (Yakında)",
+                "İngilizce (Yakında)",
+                "Din Kültürü (Yakında)"
+            ]
+        )
+
+        if ders != "Türkçe":
+            st.info("Bu ders çok yakında LGS Akademi'ye eklenecek.")
+
         else:
-            st.warning("Bu ders çok yakında eklenecek!")
+            st.subheader("📘 Türkçe - Yazım Kuralları")
 
-# ---------------- TÜRKÇE SAYFASI ----------------
+            konular = list(soru_bankasi.keys())
 
-elif st.session_state.sayfa == "turkce":
+            konu = st.selectbox(
+                "Konu seç:",
+                konular
+            )
 
-    if st.button("⬅ Ana Menüye Dön"):
-        st.session_state.sayfa = "ana"
-        st.rerun()
+            sorular = soru_bankasi[konu]
 
-    st.title("📘 Türkçe")
-    st.subheader("8. Sınıf - Yazım Kuralları")
+            soru_no = st.selectbox(
+                "Soru numarası:",
+                range(len(sorular)),
+                format_func=lambda x: f"Soru {x + 1}",
+                key="soru_numarasi"
+            )
 
-    konular = list(soru_bankasi.keys())
+            soru = sorular[soru_no]
 
-    konu = st.selectbox("📚 Konu seç:", konular)
+            st.progress((soru_no + 1) / len(sorular))
 
-    sorular = soru_bankasi[konu]
+            st.write("### " + soru["soru"])
 
-    st.progress(1 / len(konular))
-    st.header("📝 " + konu)
+            cevap = st.radio(
+                "Cevabın:",
+                soru["secenekler"],
+                index=None,
+                key=f"cevap_{konu}_{soru_no}"
+            )
 
-    soru_no = st.selectbox(
-        "Soru numarası:",
-        range(len(sorular)),
-        format_func=lambda x: f"Soru {x + 1}",
-        key="soru_secimi"
-    )
+            if st.button(
+                "✅ Cevabımı Kontrol Et",
+                use_container_width=True
+            ):
 
-    soru = sorular[soru_no]
+                if cevap is None:
+                    st.warning("Önce bir seçenek işaretlemelisin.")
 
-    st.write("### " + soru["soru"])
+                else:
+                    dogru_mu = cevap == soru["cevap"]
 
-    cevap = st.radio(
-        "Cevabın:",
-        soru["secenekler"],
-        index=None,
-        key=f"{konu}_{soru_no}"
-    )
+                    soru_id = f"{konu}_{soru_no}"
 
-    soru_id = f"{konu}_{soru_no}"
+                    try:
+                        sonuc = supabase.rpc(
+                            "record_answer",
+                            {
+                                "p_question_id": soru_id,
+                                "p_is_correct": dogru_mu
+                            }
+                        ).execute()
 
-    if st.button("✅ Cevabımı Kontrol Et", use_container_width=True):
+                        if sonuc.data is True:
+                            if dogru_mu:
+                                st.success("🎉 Harika! Doğru cevap! +10 puan")
+                            else:
+                                st.error("❌ Yanlış cevap.")
 
-        if cevap is None:
-            st.warning("Önce bir seçenek işaretlemelisin!")
+                            st.info(soru["aciklama"])
 
-        elif soru_id in st.session_state.cevaplanan:
-            st.info("Bu soruyu daha önce cevapladın.")
+                        else:
+                            st.info(
+                                "Bu soruyu daha önce cevaplamışsın. "
+                                "Puanın tekrar eklenmedi."
+                            )
 
-        elif cevap == soru["cevap"]:
-            st.success("🎉 Harika! Doğru cevap!")
-            st.info(soru["aciklama"])
-            st.session_state.puan += 10
-            st.session_state.cevaplanan.append(soru_id)
-            st.rerun()
+                        profil = profil_getir()
 
-        else:
-            st.error("❌ Bu kez yanlış cevap.")
-            st.write("Doğru cevap: " + soru["cevap"])
-            st.info(soru["aciklama"])
-            st.session_state.cevaplanan.append(soru_id)
-            st.rerun()
+                        st.metric(
+                            "🏆 Güncel Puanın",
+                            profil["points"]
+                        )
 
-    st.divider()
-    st.caption(
-        f"LGS Akademi by Mert | {konu} | "
-        f"{len(sorular)} soru"
-    )
+                    except Exception:
+                        st.error(
+                            "Cevap kaydedilemedi. "
+                            "İnternet bağlantını kontrol et."
+                        )
 
-    st.metric("🏆 Puanın", st.session_state.puan)
+        st.divider()
+        st.caption("LGS Akademi by Mert | İyi çalışmalar! 💙")
+
+    except Exception:
+        st.error("Profil yüklenirken bir hata oluştu.")
+        st.info("Çıkış yapıp tekrar giriş yapmayı dene.")
