@@ -260,4 +260,4 @@ st.caption(
     f"{konu} | Toplam {len(sorular)} soru"
 )
 
-st.write("LGS AKADEMİ TEST")
+st.write("LGS AKADEMİ BY Mert")
