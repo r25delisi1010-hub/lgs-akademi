@@ -26,199 +26,128 @@ except Exception as e:
 # ---------------- SORU BANKASI ----------------
 
 soru_bankasi = {
-    "De / Da'nın Yazımı": [
-        {
-            "soru": "Aşağıdaki cümlelerin hangisinde 'de' doğru yazılmıştır?",
-            "secenekler": [
-                "A) Bende seninle geleceğim.",
-                "B) Ben de seninle geleceğim.",
-                "C) Ev de kimse yok.",
-                "D) Kitap ta masada duruyor."
-            ],
-            "cevap": "B) Ben de seninle geleceğim.",
-            "aciklama": "Bağlaç olan 'de' ayrı yazılır."
-        },
-        {
-            "soru": "Hangi cümlede 'de' bitişik yazılmalıdır?",
-            "secenekler": [
-                "A) Ben de geldim.",
-                "B) Sen de biliyorsun.",
-                "C) Evde kimse yok.",
-                "D) O da bizimle gelecek."
-            ],
-            "cevap": "C) Evde kimse yok.",
-            "aciklama": "Bulunma hâl eki olan -de bitişik yazılır."
-        }
-    ],
-    "Ki'nin Yazımı": [
-        {
-            "soru": "Aşağıdakilerden hangisi doğru yazılmıştır?",
-            "secenekler": [
-                "A) Duydumki gelmişsin.",
-                "B) Evde ki kitap benim.",
-                "C) Biliyorum ki başaracaksın.",
-                "D) Halbuki çok kolaydı."
-            ],
-            "cevap": "C) Biliyorum ki başaracaksın.",
-            "aciklama": "Bağlaç olan 'ki' ayrı yazılır."
-        },
-        {
-            "soru": "Hangisinde 'ki' bitişik yazılmalıdır?",
-            "secenekler": [
-                "A) Öyle ki şaşırdım.",
-                "B) Yarınki sınav zor.",
-                "C) Dedi ki gelmeyecek.",
-                "D) İnanıyorum ki başarır."
-            ],
-            "cevap": "B) Yarınki sınav zor.",
-            "aciklama": "Sıfat yapan -ki eki bitişik yazılır."
-        }
-    ],
-    "Mi Soru Ekinin Yazımı": [
-        {
-            "soru": "Hangisinde soru eki doğru yazılmıştır?",
-            "secenekler": [
-                "A) Geldinmi?",
-                "B) Geliyor musun?",
-                "C) Yaparmısın?",
-                "D) Güzelmi?"
-            ],
-            "cevap": "B) Geliyor musun?",
-            "aciklama": "'Mi' soru eki ayrı yazılır."
-        },
-        {
-            "soru": "Aşağıdakilerden hangisi yanlıştır?",
-            "secenekler": [
-                "A) Biliyor musun?",
-                "B) Güzel mi?",
-                "C) Gelecek misin?",
-                "D) Geldinmi?"
-            ],
-            "cevap": "D) Geldinmi?",
-            "aciklama": "Soru eki kendinden önceki kelimeden ayrı yazılır."
-        }
-    ],
-    "Birleşik Kelimeler": [
-        {
-            "soru": "Hangisi bitişik yazılır?",
-            "secenekler": [
-                "A) Her şey",
-                "B) Bir şey",
-                "C) Kahvaltı",
-                "D) Hiç bir"
-            ],
-            "cevap": "C) Kahvaltı",
-            "aciklama": "'Kahvaltı' bitişik yazılır. 'Her şey' ve 'bir şey' ayrı yazılır."
-        },
-        {
-            "soru": "Hangisinin yazımı doğrudur?",
-            "secenekler": [
-                "A) Baş ucu",
-                "B) Bilinç altı",
-                "C) Hanımeli",
-                "D) Ön söz"
-            ],
-            "cevap": "C) Hanımeli",
-            "aciklama": "'Hanımeli' bitişik yazılır."
-        }
-    ],
-    "Büyük Harflerin Kullanımı": [
-        {
-            "soru": "Hangisinde büyük harf kullanımı doğrudur?",
-            "secenekler": [
-                "A) ankara'ya gittim.",
-                "B) Türkçe dersini seviyorum.",
-                "C) pazartesi günü geldim.",
-                "D) türkiye çok güzel."
-            ],
-            "cevap": "B) Türkçe dersini seviyorum.",
-            "aciklama": "Dil ve millet adları büyük harfle başlar."
-        },
-        {
-            "soru": "Hangisi yanlış yazılmıştır?",
-            "secenekler": [
-                "A) Mustafa Kemal Atatürk",
-                "B) Akdeniz Bölgesi",
-                "C) istanbul Boğazı",
-                "D) Türk Dil Kurumu"
-            ],
-            "cevap": "C) istanbul Boğazı",
-            "aciklama": "Özel ad olan İstanbul büyük harfle başlamalıdır."
-        }
-    ],
-    "Sayıların Yazımı": [
-        {
-            "soru": "Hangisinin yazımı doğrudur?",
-            "secenekler": [
-                "A) 8 inci",
-                "B) 8'inci",
-                "C) 8.'inci",
-                "D) 8 inci."
-            ],
-            "cevap": "B) 8'inci",
-            "aciklama": "Sıra sayıları rakamla yazıldığında kesme işareti kullanılır."
-        },
-        {
-            "soru": "Hangisi doğru yazılmıştır?",
-            "secenekler": [
-                "A) 5 inci",
-                "B) beşinci",
-                "C) 5'inci",
-                "D) 5 ci"
-            ],
-            "cevap": "C) 5'inci",
-            "aciklama": "Sıra sayıları rakamla yazıldığında kesme işareti kullanılır."
-        }
-    ],
-    "Kısaltmaların Yazımı": [
-        {
-            "soru": "Hangisinin yazımı doğrudur?",
-            "secenekler": [
-                "A) T.D.K.",
-                "B) TDK",
-                "C) T-D-K",
-                "D) T d k"
-            ],
-            "cevap": "B) TDK",
-            "aciklama": "Kurum ve kuruluş kısaltmaları genellikle noktasız yazılır."
-        },
-        {
-            "soru": "Hangisi doğrudur?",
-            "secenekler": [
-                "A) TBMM'ye",
-                "B) TBMM ye",
-                "C) T.B.M.M.'ye",
-                "D) Tbmm'ye"
-            ],
-            "cevap": "A) TBMM'ye",
-            "aciklama": "Büyük harfli kısaltmalara gelen ekler kesme işaretiyle ayrılır."
-        }
-    ],
-    "Sık Karıştırılan Sözcükler": [
-        {
-            "soru": "Hangisinin yazımı doğrudur?",
-            "secenekler": [
-                "A) Yanlız",
-                "B) Yalnız",
-                "C) Herkez",
-                "D) Kirbit"
-            ],
-            "cevap": "B) Yalnız",
-            "aciklama": "Doğru yazım 'yalnız' şeklindedir."
-        },
-        {
-            "soru": "Hangisi doğru yazılmıştır?",
-            "secenekler": [
-                "A) Şöför",
-                "B) Eşortman",
-                "C) Orijinal",
-                "D) Traş"
-            ],
-            "cevap": "C) Orijinal",
-            "aciklama": "Doğru yazım 'orijinal' şeklindedir."
-        }
-    ]
-}
+
+        # ---------------- SORU ÇÖZ ----------------
+
+        elif secilen_sayfa == "✏️ Soru Çöz":
+
+            sayfa_basligi(
+                "✏️ Soru Çöz",
+                "Seviyeni belirle, bilgini test et ve puan kazan!"
+            )
+
+            ders = st.selectbox(
+                "📚 Ders seç:",
+                dersler,
+                key="soru_ders"
+            )
+
+            if ders != "Türkçe":
+                st.info("Bu dersin soruları çok yakında eklenecek.")
+
+            else:
+                st.markdown("### 📘 Türkçe Soru Bankası")
+
+                konu = st.selectbox(
+                    "📖 Konu seç:",
+                    list(soru_bankasi.keys()),
+                    key="soru_konu"
+                )
+
+                zorluk = st.selectbox(
+                    "🎯 Zorluk seviyesi seç:",
+                    ["Kolay", "Orta", "Zor"],
+                    key="soru_zorluk"
+                )
+
+                tum_sorular = soru_bankasi[konu]
+
+                sorular = [
+                    soru for soru in tum_sorular
+                    if soru["zorluk"] == zorluk
+                ]
+
+                st.markdown(f"""
+                <div class="course-card">
+                    <div class="stat-label">SEÇİLEN SEVİYE</div>
+                    <h3>{zorluk} Seviye</h3>
+                    <p>{konu}</p>
+                    <div class="gold-line"></div>
+                </div>
+                """, unsafe_allow_html=True)
+
+                st.write(f"Bu seviyede {len(sorular)} soru bulunuyor.")
+
+                soru_no = st.selectbox(
+                    "📝 Soru numarası:",
+                    range(len(sorular)),
+                    format_func=lambda x: f"Soru {x + 1}",
+                    key=f"soru_numarasi_{konu}_{zorluk}"
+                )
+
+                soru = sorular[soru_no]
+
+                st.progress((soru_no + 1) / len(sorular))
+
+                st.markdown("### " + soru["soru"])
+
+                cevap = st.radio(
+                    "Cevabını seç:",
+                    soru["secenekler"],
+                    index=None,
+                    key=f"cevap_{konu}_{zorluk}_{soru_no}"
+                )
+
+                if st.button(
+                    "✅ Cevabımı Kontrol Et",
+                    use_container_width=True,
+                    key=f"kontrol_{konu}_{zorluk}_{soru_no}"
+                ):
+                    if cevap is None:
+                        st.warning("Önce bir seçenek işaretlemelisin.")
+                    else:
+                        dogru_mu = cevap == soru["cevap"]
+
+                        soru_id = f"{konu}_{soru['id']}"
+
+                        try:
+                            sonuc = supabase.rpc(
+                                "record_answer",
+                                {
+                                    "p_question_id": soru_id,
+                                    "p_is_correct": dogru_mu
+                                }
+                            ).execute()
+
+                            if sonuc.data is True:
+                                if dogru_mu:
+                                    st.success(
+                                        "🎉 Harika! Doğru cevap! +10 puan"
+                                    )
+                                else:
+                                    st.error("❌ Yanlış cevap.")
+
+                                st.info(soru["aciklama"])
+
+                            else:
+                                st.warning(
+                                    "Bu soruyu daha önce cevaplamışsın. "
+                                    "Tekrar puan kazanamazsın."
+                                )
+
+                            profil = profil_getir()
+
+                            if profil:
+                                st.metric(
+                                    "🏆 Güncel Puanın",
+                                    profil["points"]
+                                )
+
+                        except Exception as e:
+                            st.error("Cevap kaydedilemedi.")
+                            st.code(
+                                f"{type(e).__name__}: {str(e)[:400]}"
+                            )
 
 
 # ---------------- DERSLER ----------------
