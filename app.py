@@ -425,6 +425,21 @@ div.stButton > button {
     background: linear-gradient(90deg, #1654A4, #0EA5E9);
 }
 
+.abcd-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #475569;
+    margin: 10px 0 8px 0;
+}
+
+div[data-testid="stVerticalBlock"] .abcd-wrap button {
+    justify-content: flex-start !important;
+    text-align: left !important;
+    padding: 12px 16px !important;
+    min-height: 48px !important;
+    border-radius: 12px !important;
+}
+
 footer {
     visibility: hidden;
 }
@@ -4074,20 +4089,21 @@ elif page == "Soru Çöz":
     # Gerçek görsel / grafik / tablo / afiş / takvim
     render_question_visual(q.get("visual"))
 
+    st.markdown('<div class="abcd-label">Cevabını seç (A / B / C / D):</div>', unsafe_allow_html=True)
     previous_answer = st.session_state.answers.get(qid)
-    selected_answer = st.radio(
-        "Cevabını seç:",
-        q["secenekler"],
-        index=(
-            q["secenekler"].index(previous_answer)
-            if previous_answer in q["secenekler"]
-            else None
-        ),
-        key=f"answer_{qid}",
-    )
-
-    if selected_answer:
-        st.session_state.answers[qid] = selected_answer
+    selected_answer = previous_answer
+    letters = ["A", "B", "C", "D"]
+    for i, opt in enumerate(q["secenekler"]):
+        is_sel = (previous_answer == opt)
+        prefix = f"● {letters[i]})" if is_sel else f"{letters[i]})"
+        if st.button(
+            f"{prefix}  {opt}",
+            key=f"opt_{qid}_{letters[i]}",
+            type="primary" if is_sel else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state.answers[qid] = opt
+            st.rerun()
 
     already_answered = qid in attempt_map
 
@@ -4129,7 +4145,9 @@ elif page == "Soru Çöz":
     if qid in st.session_state.results or already_answered:
         with st.container(border=True):
             st.markdown("### 💡 Ayrıntılı Çözüm")
-            st.success(f"**Doğru cevap:** {q['cevap']}")
+            _cidx = q["secenekler"].index(q["cevap"]) if q["cevap"] in q["secenekler"] else 0
+            _cletter = ["A", "B", "C", "D"][_cidx]
+            st.success(f"**Doğru cevap:** {_cletter}) {q['cevap']}")
             st.write(q["aciklama"])
 
     st.divider()
@@ -4237,15 +4255,20 @@ elif page == "Deneme Sınavı":
 
         render_question_visual(q.get("visual"))
 
+        st.markdown('<div class="abcd-label">Cevabını seç (A / B / C / D):</div>', unsafe_allow_html=True)
         old = st.session_state.exam_answers.get(idx)
-        ans = st.radio(
-            "Cevabın:",
-            q["secenekler"],
-            index=(q["secenekler"].index(old) if old in q["secenekler"] else None),
-            key=f"exam_answer_{idx}",
-        )
-        if ans:
-            st.session_state.exam_answers[idx] = ans
+        letters = ["A", "B", "C", "D"]
+        for i, opt in enumerate(q["secenekler"]):
+            is_sel = (old == opt)
+            prefix = f"● {letters[i]})" if is_sel else f"{letters[i]})"
+            if st.button(
+                f"{prefix}  {opt}",
+                key=f"exam_opt_{idx}_{letters[i]}",
+                type="primary" if is_sel else "secondary",
+                use_container_width=True,
+            ):
+                st.session_state.exam_answers[idx] = opt
+                st.rerun()
 
         left, right = st.columns(2)
         with left:
