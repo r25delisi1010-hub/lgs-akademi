@@ -1,6 +1,7 @@
 
 import streamlit as st
 from supabase import create_client
+import html
 
 st.set_page_config(
     page_title="LGS Akademi by Mert",
@@ -9,7 +10,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# ---------------- SUPABASE ----------------
+# ---------------- SUPABASE BAĞLANTISI ----------------
 
 try:
     supabase = create_client(
@@ -231,15 +232,27 @@ dersler = [
     "İngilizce"
 ]
 
+ders_ikonlari = {
+    "Türkçe": "📘",
+    "Matematik": "📐",
+    "Fen Bilimleri": "🔬",
+    "T.C. İnkılap Tarihi": "🏛️",
+    "Din Kültürü": "📖",
+    "İngilizce": "🌍"
+}
+
 toplam_soru = sum(len(sorular) for sorular in soru_bankasi.values())
 
 
-# ---------------- TASARIM ----------------
+# ---------------- PREMIUM TASARIM ----------------
 
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
 .stApp {
-    background: #F4F7FD;
+    background: #F3F6FC;
+    font-family: 'Inter', sans-serif;
 }
 
 header[data-testid="stHeader"] {
@@ -247,88 +260,274 @@ header[data-testid="stHeader"] {
 }
 
 .block-container {
-    max-width: 1150px;
-    padding-top: 2rem;
+    max-width: 1250px;
+    padding-top: 1.5rem;
     padding-bottom: 3rem;
 }
 
+#MainMenu, footer {
+    visibility: hidden;
+}
+
 .hero {
-    background: linear-gradient(120deg, #102B65, #2869D8);
+    background: linear-gradient(115deg, #07183F 0%, #103C88 55%, #1765C5 100%);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 24px;
     padding: 34px;
-    border-radius: 22px;
     color: white;
-    margin-bottom: 22px;
+    margin-bottom: 24px;
+    box-shadow: 0 12px 30px rgba(10, 40, 100, 0.18);
+    position: relative;
+    overflow: hidden;
+}
+
+.hero:after {
+    content: "🎓";
+    position: absolute;
+    right: 55px;
+    top: 12px;
+    font-size: 105px;
+    opacity: 0.85;
 }
 
 .hero h1 {
-    color: white;
-    font-size: 34px;
-    margin-bottom: 5px;
+    color: white !important;
+    font-size: 36px;
+    font-weight: 900;
+    margin: 0;
+    letter-spacing: -1px;
 }
 
 .hero p {
-    color: #DCE8FF;
+    color: #DCE8FF !important;
     font-size: 16px;
+    margin-top: 10px;
+    margin-bottom: 0;
+}
+
+.gold {
+    color: #FFC83D;
+}
+
+.welcome {
+    color: #102B5C;
+    font-size: 27px;
+    font-weight: 900;
+    margin: 10px 0 5px 0;
+}
+
+.subtitle {
+    color: #71809A;
+    font-size: 15px;
+    margin-bottom: 20px;
 }
 
 .section-title {
-    color: #142B55;
-    font-size: 25px;
-    font-weight: 800;
-    margin-top: 15px;
-    margin-bottom: 15px;
+    color: #102B5C;
+    font-size: 23px;
+    font-weight: 900;
+    margin-top: 26px;
+    margin-bottom: 14px;
 }
 
-.info-card {
+.stat-card {
     background: white;
-    border: 1px solid #E2EAF7;
-    border-radius: 17px;
+    border: 1px solid #E2E9F5;
+    border-radius: 20px;
     padding: 21px;
-    min-height: 130px;
-    box-shadow: 0 4px 15px rgba(25, 55, 100, 0.04);
+    min-height: 145px;
+    box-shadow: 0 7px 22px rgba(20, 50, 100, 0.055);
 }
 
-.info-card h2 {
-    color: #1E5AC0;
-    font-size: 28px;
-    margin: 8px 0;
+.stat-icon {
+    font-size: 30px;
+    margin-bottom: 7px;
 }
 
-.info-card p {
-    color: #62718A;
-    margin: 0;
-}
-
-.stButton > button {
-    background: #2864D7;
-    color: white;
-    border: none;
-    border-radius: 11px;
-    min-height: 43px;
+.stat-label {
+    color: #71809A;
+    font-size: 14px;
     font-weight: 700;
 }
 
-.stButton > button:hover {
-    background: #1746A2;
+.stat-number {
+    color: #102B5C;
+    font-size: 34px;
+    font-weight: 900;
+    margin-top: 4px;
+}
+
+.stat-note {
+    color: #8794A9;
+    font-size: 12px;
+}
+
+.quick-card {
+    background: linear-gradient(135deg, #1765D1, #103E99);
+    border-radius: 18px;
+    padding: 21px;
+    color: white;
+    min-height: 115px;
+    box-shadow: 0 8px 20px rgba(20, 70, 160, 0.17);
+}
+
+.quick-card h3 {
+    color: white !important;
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0 0 7px 0;
+}
+
+.quick-card p {
+    color: #E2ECFF !important;
+    font-size: 13px;
+    margin: 0;
+}
+
+.quick-icon {
+    font-size: 32px;
+    margin-bottom: 7px;
+}
+
+.message-card {
+    background: linear-gradient(120deg, #0A2255, #174C9E);
+    color: white;
+    border-radius: 20px;
+    padding: 24px;
+    min-height: 160px;
+    box-shadow: 0 8px 20px rgba(10, 40, 100, 0.12);
+}
+
+.message-card h3 {
+    color: #FFD45C !important;
+    font-size: 19px;
+    margin-top: 0;
+}
+
+.message-card p {
+    color: white !important;
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+.reminder-card {
+    background: white;
+    border: 1px solid #E1E9F6;
+    border-radius: 20px;
+    padding: 24px;
+    min-height: 160px;
+}
+
+.reminder-card h3 {
+    color: #12336D !important;
+    font-size: 19px;
+}
+
+.reminder-card p {
+    color: #61718D !important;
+    line-height: 1.7;
+}
+
+.course-card {
+    background: white;
+    border: 1px solid #E1E9F6;
+    border-radius: 18px;
+    padding: 20px;
+    min-height: 145px;
+    box-shadow: 0 5px 18px rgba(20, 50, 100, 0.05);
+}
+
+.course-icon {
+    font-size: 32px;
+}
+
+.course-card h3 {
+    color: #14336B !important;
+    font-size: 17px;
+    margin: 10px 0 5px 0;
+}
+
+.course-card p {
+    color: #71809A !important;
+    font-size: 13px;
+}
+
+.gold-line {
+    height: 4px;
+    background: linear-gradient(90deg, #F6B91C, #FFE18A);
+    border-radius: 10px;
+    margin-top: 12px;
+}
+
+.stButton > button {
+    background: linear-gradient(110deg, #1765D1, #1045A5);
     color: white;
     border: none;
+    border-radius: 12px;
+    min-height: 45px;
+    font-weight: 800;
+    transition: 0.2s;
+}
+
+.stButton > button:hover {
+    background: linear-gradient(110deg, #0E4BAA, #092F78);
+    color: white;
+    border: none;
+    transform: translateY(-1px);
 }
 
 div[data-testid="stMetric"] {
     background: white;
-    border: 1px solid #E2EAF7;
-    padding: 16px;
-    border-radius: 15px;
+    border: 1px solid #E1E9F6;
+    padding: 17px;
+    border-radius: 16px;
 }
 
-div[role="radiogroup"] label {
+div[role="radiogroup"] {
     background: white;
-    border-radius: 10px;
+    border: 1px solid #E1E9F6;
+    border-radius: 14px;
     padding: 8px;
 }
 
+div[role="radiogroup"] label {
+    font-weight: 700;
+}
+
+.stProgress > div > div > div > div {
+    background: linear-gradient(90deg, #F5B91B, #FFD967);
+}
+
 hr {
-    border-color: #E2EAF7;
+    border-color: #E2E9F5;
+}
+
+[data-testid="stForm"] {
+    background: white;
+    border: 1px solid #E2E9F5;
+    border-radius: 18px;
+    padding: 22px;
+}
+
+.stTextInput input, .stSelectbox div[data-baseweb="select"] {
+    border-radius: 10px;
+}
+
+@media (max-width: 700px) {
+    .hero {
+        padding: 24px;
+    }
+    .hero h1 {
+        font-size: 27px;
+    }
+    .hero:after {
+        right: 15px;
+        top: 20px;
+        font-size: 55px;
+    }
+    .welcome {
+        font-size: 23px;
+    }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -340,8 +539,8 @@ for key in ["access_token", "refresh_token", "user_id"]:
     if key not in st.session_state:
         st.session_state[key] = None
 
-if "sayfa" not in st.session_state:
-    st.session_state.sayfa = "🏠 Ana Sayfa"
+if "ana_menu" not in st.session_state:
+    st.session_state.ana_menu = "🏠 Ana Sayfa"
 
 if st.session_state.access_token and st.session_state.refresh_token:
     try:
@@ -365,7 +564,7 @@ def giris_yap(session):
     st.session_state.access_token = session.access_token
     st.session_state.refresh_token = session.refresh_token
     st.session_state.user_id = session.user.id
-    st.session_state.sayfa = "🏠 Ana Sayfa"
+    st.session_state.ana_menu = "🏠 Ana Sayfa"
     st.rerun()
 
 
@@ -392,20 +591,21 @@ def cikis_yap():
     for key in ["access_token", "refresh_token", "user_id"]:
         st.session_state[key] = None
 
-    st.session_state.sayfa = "🏠 Ana Sayfa"
+    st.session_state.ana_menu = "🏠 Ana Sayfa"
     st.rerun()
 
 
 def sayfa_basligi(baslik, aciklama):
-    st.markdown(
-        f"""
-        <div class="hero">
-            <h1>{baslik}</h1>
-            <p>{aciklama}</p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    st.markdown(f"""
+    <div class="hero">
+        <h1>{baslik}</h1>
+        <p>{aciklama}</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+def sayfaya_git(sayfa):
+    st.session_state.ana_menu = sayfa
 
 
 # ---------------- GİRİŞ VE KAYIT ----------------
@@ -414,9 +614,9 @@ if not st.session_state.user_id:
 
     st.markdown("""
     <div class="hero">
-        <h1>🎓 LGS AKADEMİ</h1>
-        <h3>BY MERT</h3>
-        <p>Başarıya giden yol burada başlar!</p>
+        <h1>🎓 LGS <span class="gold">AKADEMİ</span></h1>
+        <p>BY MERT</p>
+        <p>Başarıya giden yol burada başlar. Kendine inan, hedefine ulaş!</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -511,19 +711,21 @@ else:
             st.error("Profilin bulunamadı. Çıkış yapıp tekrar giriş yap.")
             st.stop()
 
-        username = str(profil.get("username", "Öğrenci"))
+        username = html.escape(str(profil.get("username", "Öğrenci")))
         puan = int(profil.get("points", 0) or 0)
         cozulen = int(profil.get("solved_count", 0) or 0)
 
-        # ÜST BAŞLIK
+        # ÜST BANNER
+
         st.markdown("""
         <div class="hero">
-            <h1>🎓 LGS AKADEMİ</h1>
+            <h1>🎓 LGS <span class="gold">AKADEMİ</span></h1>
             <p>Kendine inan, çalış ve hedefine ulaş!</p>
         </div>
         """, unsafe_allow_html=True)
 
-        # ANA MENÜ
+        # MENÜ
+
         sayfalar = [
             "🏠 Ana Sayfa",
             "📚 Dersler",
@@ -540,7 +742,6 @@ else:
             label_visibility="collapsed"
         )
 
-        st.session_state.sayfa = secilen_sayfa
         st.divider()
 
         # ---------------- ANA SAYFA ----------------
@@ -548,80 +749,190 @@ else:
         if secilen_sayfa == "🏠 Ana Sayfa":
 
             st.markdown(
-                f'<div class="section-title">Merhaba, {username}! 👋</div>',
+                f'<div class="welcome">👋 Merhaba, {username}!</div>',
                 unsafe_allow_html=True
             )
 
-            st.write("Bugün LGS hedefin için bir adım daha atmaya hazır mısın?")
+            st.markdown(
+                '<div class="subtitle">Bugün LGS hedefin için bir adım daha atmaya hazır mısın?</div>',
+                unsafe_allow_html=True
+            )
 
             col1, col2, col3 = st.columns(3)
 
             with col1:
                 st.markdown(f"""
-                <div class="info-card">
-                    <div>🏆 Toplam Puan</div>
-                    <h2>{puan}</h2>
-                    <p>Başarı puanın</p>
+                <div class="stat-card">
+                    <div class="stat-icon">🏆</div>
+                    <div class="stat-label">TOPLAM PUANIN</div>
+                    <div class="stat-number">{puan}</div>
+                    <div class="stat-note">Başarı puanın</div>
                 </div>
                 """, unsafe_allow_html=True)
 
             with col2:
                 st.markdown(f"""
-                <div class="info-card">
-                    <div>📝 Çözülen Soru</div>
-                    <h2>{cozulen}</h2>
-                    <p>Toplam cevapladığın soru</p>
+                <div class="stat-card">
+                    <div class="stat-icon">📝</div>
+                    <div class="stat-label">ÇÖZÜLEN SORU</div>
+                    <div class="stat-number">{cozulen}</div>
+                    <div class="stat-note">Cevapladığın toplam soru</div>
                 </div>
                 """, unsafe_allow_html=True)
 
             with col3:
-                st.markdown(f"""
-                <div class="info-card">
-                    <div>📚 Ders Sayısı</div>
-                    <h2>6</h2>
-                    <p>LGS dersleri</p>
+                st.markdown("""
+                <div class="stat-card">
+                    <div class="stat-icon">📚</div>
+                    <div class="stat-label">DERS SAYISI</div>
+                    <div class="stat-number">6</div>
+                    <div class="stat-note">LGS dersleri</div>
                 </div>
                 """, unsafe_allow_html=True)
 
-            st.markdown('<div class="section-title">🚀 Hızlı Başlangıç</div>',
-                        unsafe_allow_html=True)
-
-            col1, col2 = st.columns(2)
-
-            with col1:
-                if st.button("✏️ Hemen Soru Çöz", use_container_width=True):
-                    st.session_state.sayfa = "✏️ Soru Çöz"
-                    st.rerun()
-
-            with col2:
-                if st.button("📚 Dersleri Gör", use_container_width=True):
-                    st.session_state.sayfa = "📚 Dersler"
-                    st.rerun()
-
-            st.markdown('<div class="section-title">💡 Günün Mesajı</div>',
-                        unsafe_allow_html=True)
-
-            st.info(
-                "Başarı bir günde gelmez. Her gün attığın küçük adımlar "
-                "seni hedefine yaklaştırır. 💙"
+            st.markdown(
+                '<div class="section-title">⚡ Hızlı Başlangıç</div>',
+                unsafe_allow_html=True
             )
+
+            q1, q2, q3, q4 = st.columns(4)
+
+            with q1:
+                st.markdown("""
+                <div class="quick-card">
+                    <div class="quick-icon">📚</div>
+                    <h3>Dersleri Gör</h3>
+                    <p>Tüm derslere göz at.</p>
+                </div>
+                """, unsafe_allow_html=True)
+                st.button(
+                    "Derslere Git",
+                    key="hizli_ders",
+                    use_container_width=True,
+                    on_click=sayfaya_git,
+                    args=("📚 Dersler",)
+                )
+
+            with q2:
+                st.markdown("""
+                <div class="quick-card" style="background:linear-gradient(120deg,#7041D8,#4924A8)">
+                    <div class="quick-icon">✏️</div>
+                    <h3>Hemen Soru Çöz</h3>
+                    <p>Bilgini test et.</p>
+                </div>
+                """, unsafe_allow_html=True)
+                st.button(
+                    "Soru Çöz",
+                    key="hizli_soru",
+                    use_container_width=True,
+                    on_click=sayfaya_git,
+                    args=("✏️ Soru Çöz",)
+                )
+
+            with q3:
+                st.markdown("""
+                <div class="quick-card" style="background:linear-gradient(120deg,#0AAE91,#087D70)">
+                    <div class="quick-icon">📊</div>
+                    <h3>İstatistikler</h3>
+                    <p>Gelişimini takip et.</p>
+                </div>
+                """, unsafe_allow_html=True)
+                st.button(
+                    "İstatistiklere Git",
+                    key="hizli_istatistik",
+                    use_container_width=True,
+                    on_click=sayfaya_git,
+                    args=("📊 İstatistikler",)
+                )
+
+            with q4:
+                st.markdown("""
+                <div class="quick-card" style="background:linear-gradient(120deg,#F0A21A,#D8750C)">
+                    <div class="quick-icon">👤</div>
+                    <h3>Profilim</h3>
+                    <p>Hesabını görüntüle.</p>
+                </div>
+                """, unsafe_allow_html=True)
+                st.button(
+                    "Profilime Git",
+                    key="hizli_profil",
+                    use_container_width=True,
+                    on_click=sayfaya_git,
+                    args=("👤 Profilim",)
+                )
+
+            st.markdown("<br>", unsafe_allow_html=True)
+
+            ilerleme = min(cozulen / toplam_soru, 1.0)
+
+            st.markdown(f"""
+            <div class="message-card">
+                <h3>💡 Günün Mesajı</h3>
+                <p><i>“Başarı bir günde gelmez. Her gün attığın küçük adımlar seni hedefine yaklaştırır.”</i></p>
+                <p><b>Hayallerine bir adım daha yakınsın!</b> 🚀</p>
+            </div>
+            """, unsafe_allow_html=True)
+
+            st.markdown('<div class="section-title">🎯 Soru Bankası İlerlemen</div>',
+                        unsafe_allow_html=True)
+
+            st.progress(ilerleme)
+            st.write(f"Toplam {toplam_soru} Türkçe sorusundan {min(cozulen, toplam_soru)} tanesini çözdün.")
+
+            st.markdown("""
+            <div class="reminder-card">
+                <h3>⭐ Unutma!</h3>
+                <p>LGS'de başarılı olmak için düzenli çalışmak en önemli adımdır.</p>
+                <h3 style="color:#1555B5 !important;">Sen başarabilirsin! 💙</h3>
+            </div>
+            """, unsafe_allow_html=True)
 
         # ---------------- DERSLER ----------------
 
         elif secilen_sayfa == "📚 Dersler":
 
-            sayfa_basligi("📚 LGS Dersleri", "Çalışmak istediğin dersi seç.")
+            sayfa_basligi(
+                "📚 LGS Dersleri",
+                "Çalışmak istediğin dersi seç ve hedeflerine yaklaş."
+            )
 
-            for ders in dersler:
-                if ders == "Türkçe":
-                    st.markdown("### 📘 Türkçe")
-                    st.write("Yazım kuralları ve Türkçe konularını çalış.")
-                    if st.button("Türkçe Sorularına Git", key="turkce_git"):
-                        st.session_state.sayfa = "✏️ Soru Çöz"
-                        st.rerun()
-                else:
-                    st.markdown(f"### 📗 {ders}")
-                    st.info("Bu ders yakında eklenecek.")
+            for i in range(0, len(dersler), 2):
+                cols = st.columns(2)
+
+                for j, col in enumerate(cols):
+                    index = i + j
+
+                    if index >= len(dersler):
+                        continue
+
+                    ders = dersler[index]
+                    ikon = ders_ikonlari[ders]
+
+                    with col:
+                        st.markdown(f"""
+                        <div class="course-card">
+                            <div class="course-icon">{ikon}</div>
+                            <h3>{ders}</h3>
+                            <p>{"Yazım kuralları ve Türkçe konularını çalış." if ders == "Türkçe" else "Bu dersin içerikleri yakında eklenecek."}</p>
+                            <div class="gold-line"></div>
+                        </div>
+                        """, unsafe_allow_html=True)
+
+                        if ders == "Türkçe":
+                            st.button(
+                                "Türkçe Sorularına Git",
+                                key="ders_turkce",
+                                use_container_width=True,
+                                on_click=sayfaya_git,
+                                args=("✏️ Soru Çöz",)
+                            )
+                        else:
+                            st.button(
+                                "Yakında Eklenecek",
+                                key=f"ders_{index}",
+                                disabled=True,
+                                use_container_width=True
+                            )
 
         # ---------------- SORU ÇÖZ ----------------
 
@@ -663,7 +974,12 @@ else:
 
                 st.progress((soru_no + 1) / len(sorular))
 
-                st.markdown("### " + soru["soru"])
+                st.markdown(f"""
+                <div class="course-card">
+                    <div class="stat-label">{konu.upper()}</div>
+                    <h3>{soru['soru']}</h3>
+                </div>
+                """, unsafe_allow_html=True)
 
                 cevap = st.radio(
                     "Cevabını seç:",
@@ -761,7 +1077,14 @@ else:
                 "Hesap bilgilerini ve başarı durumunu görüntüle."
             )
 
-            st.markdown("### 👋 " + username)
+            st.markdown(f"""
+            <div class="course-card">
+                <div class="course-icon">👤</div>
+                <h3>{username}</h3>
+                <p>LGS Akademi öğrencisi</p>
+                <div class="gold-line"></div>
+            </div>
+            """, unsafe_allow_html=True)
 
             st.metric("🏆 Toplam Puan", puan)
             st.metric("📝 Çözülen Soru", cozulen)
@@ -775,7 +1098,10 @@ else:
 
         st.divider()
 
-        st.caption("🎓 LGS Akademi by Mert | Başarıya birlikte!")
+        st.markdown(
+            '<p style="text-align:center;color:#8492A8;font-size:13px;">🎓 LGS Akademi by Mert | Başarıya birlikte!</p>',
+            unsafe_allow_html=True
+        )
 
     except Exception as e:
         st.error("Uygulama yüklenirken bir hata oluştu.")
