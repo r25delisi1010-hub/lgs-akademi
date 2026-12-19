@@ -1,4 +1,4 @@
-        st.session_state.current_question = None
+
         st.session_state.feedback = None
         st.session_state.answered = False
     filtered = [x for x in QUESTIONS if x["topic"] == selected_topic and (selected_difficulty == "Tümü" or x["difficulty"] == selected_difficulty)]
