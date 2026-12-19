@@ -16,8 +16,10 @@ try:
         st.secrets["SUPABASE_KEY"]
     )
 except Exception as e:
-    st.error("Kayıt başarısız!")
-    st.code(str(e)[:500])
+    st.error("Supabase bağlantısı kurulamadı.")
+    st.code(f"{type(e).__name__}: {str(e)[:400]}")
+    st.stop()
+
 
 # ---------------- SORU BANKASI ----------------
 
@@ -216,6 +218,7 @@ soru_bankasi = {
     ]
 }
 
+
 # ---------------- TASARIM ----------------
 
 st.markdown("""
@@ -253,18 +256,13 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+
 # ---------------- OTURUM ----------------
 
-if "access_token" not in st.session_state:
-    st.session_state.access_token = None
+for key in ["access_token", "refresh_token", "user_id"]:
+    if key not in st.session_state:
+        st.session_state[key] = None
 
-if "refresh_token" not in st.session_state:
-    st.session_state.refresh_token = None
-
-if "user_id" not in st.session_state:
-    st.session_state.user_id = None
-
-# Önceki giriş oturumunu yeniden bağla
 if st.session_state.access_token and st.session_state.refresh_token:
     try:
         supabase.auth.set_session(
@@ -276,9 +274,14 @@ if st.session_state.access_token and st.session_state.refresh_token:
         st.session_state.refresh_token = None
         st.session_state.user_id = None
 
+
 # ---------------- YARDIMCI FONKSİYONLAR ----------------
 
 def giris_yap(session):
+    if session is None:
+        st.error("Oturum oluşturulamadı. E-postanı doğrulaman gerekebilir.")
+        return
+
     st.session_state.access_token = session.access_token
     st.session_state.refresh_token = session.refresh_token
     st.session_state.user_id = session.user.id
@@ -292,8 +295,10 @@ def profil_getir():
         .eq("id", st.session_state.user_id)
         .execute()
     )
+
     if sonuc.data:
         return sonuc.data[0]
+
     return None
 
 
@@ -309,7 +314,9 @@ if not st.session_state.user_id:
     </div>
     """, unsafe_allow_html=True)
 
-    giris_tab, kayit_tab = st.tabs(["🔐 Giriş Yap", "📝 Hesap Oluştur"])
+    giris_tab, kayit_tab = st.tabs(
+        ["🔐 Giriş Yap", "📝 Hesap Oluştur"]
+    )
 
     with giris_tab:
         st.subheader("Hesabına giriş yap")
@@ -317,6 +324,7 @@ if not st.session_state.user_id:
         with st.form("giris_formu"):
             email = st.text_input("E-posta adresin")
             sifre = st.text_input("Şifren", type="password")
+
             giris_buton = st.form_submit_button(
                 "Giriş Yap",
                 use_container_width=True
@@ -328,12 +336,15 @@ if not st.session_state.user_id:
             else:
                 try:
                     cevap = supabase.auth.sign_in_with_password({
-                        "email": email,
+                        "email": email.strip(),
                         "password": sifre
                     })
+
                     giris_yap(cevap.session)
-                except Exception:
-                    st.error("Giriş başarısız. E-posta ve şifreni kontrol et.")
+
+                except Exception as e:
+                    st.error("Giriş başarısız.")
+                    st.code(f"{type(e).__name__}: {str(e)[:400]}")
 
     with kayit_tab:
         st.subheader("Yeni hesap oluştur")
@@ -341,10 +352,7 @@ if not st.session_state.user_id:
         with st.form("kayit_formu"):
             username = st.text_input("Kullanıcı adı")
             yeni_email = st.text_input("E-posta adresin")
-            yeni_sifre = st.text_input(
-                "Şifren",
-                type="password"
-            )
+            yeni_sifre = st.text_input("Şifren", type="password")
             sifre_tekrar = st.text_input(
                 "Şifreni tekrar yaz",
                 type="password"
@@ -356,20 +364,23 @@ if not st.session_state.user_id:
             )
 
         if kayit_buton:
-            if not username or not yeni_email or not yeni_sifre:
+            if not username.strip() or not yeni_email.strip() or not yeni_sifre:
                 st.warning("Bütün alanları doldur.")
+
             elif yeni_sifre != sifre_tekrar:
                 st.error("Şifreler aynı değil.")
+
             elif len(yeni_sifre) < 6:
                 st.error("Şifren en az 6 karakter olmalı.")
+
             else:
                 try:
                     cevap = supabase.auth.sign_up({
-                        "email": yeni_email,
+                        "email": yeni_email.strip(),
                         "password": yeni_sifre,
                         "options": {
                             "data": {
-                                "username": username
+                                "username": username.strip()
                             }
                         }
                     })
@@ -380,24 +391,22 @@ if not st.session_state.user_id:
                         st.success(
                             "Hesabın oluşturuldu! "
                             "E-postana gelen doğrulama bağlantısına tıkla. "
-                            "Sonra giriş yapabilirsin."
+                            "Doğruladıktan sonra giriş yapabilirsin."
                         )
 
-                except Exception:
-                    st.error(
-                        "Kayıt başarısız. E-posta adresini kontrol et "
-                        "veya farklı bir adres dene."
-                    )
+                except Exception as e:
+                    st.error("Kayıt işlemi başarısız oldu.")
+                    st.code(f"{type(e).__name__}: {str(e)[:400]}")
+
 
 # ---------------- ÖĞRENCİ PANELİ ----------------
 
 else:
-
     try:
         profil = profil_getir()
 
         if profil is None:
-            st.error("Profilin bulunamadı. Lütfen çıkış yapıp tekrar giriş yap.")
+            st.error("Profilin bulunamadı. Çıkış yapıp tekrar giriş yap.")
             st.stop()
 
         st.markdown("""
@@ -409,7 +418,7 @@ else:
         """, unsafe_allow_html=True)
 
         st.subheader(
-            "Merhaba, " + profil["username"] + " 👋"
+            "Merhaba, " + str(profil["username"]) + " 👋"
         )
 
         if st.button("🚪 Çıkış Yap"):
@@ -418,9 +427,9 @@ else:
             except Exception:
                 pass
 
-            st.session_state.access_token = None
-            st.session_state.refresh_token = None
-            st.session_state.user_id = None
+            for key in ["access_token", "refresh_token", "user_id"]:
+                st.session_state[key] = None
+
             st.rerun()
 
         st.divider()
@@ -428,7 +437,6 @@ else:
         st.subheader("👤 Öğrenci Profilim")
 
         col1, col2 = st.columns(2)
-
         col1.metric("🏆 Toplam Puan", profil["points"])
         col2.metric("📝 Çözülen Soru", profil["solved_count"])
 
@@ -454,11 +462,9 @@ else:
         else:
             st.subheader("📘 Türkçe - Yazım Kuralları")
 
-            konular = list(soru_bankasi.keys())
-
             konu = st.selectbox(
                 "Konu seç:",
-                konular
+                list(soru_bankasi.keys())
             )
 
             sorular = soru_bankasi[konu]
@@ -487,13 +493,11 @@ else:
                 "✅ Cevabımı Kontrol Et",
                 use_container_width=True
             ):
-
                 if cevap is None:
                     st.warning("Önce bir seçenek işaretlemelisin.")
 
                 else:
                     dogru_mu = cevap == soru["cevap"]
-
                     soru_id = f"{konu}_{soru_no}"
 
                     try:
@@ -507,7 +511,9 @@ else:
 
                         if sonuc.data is True:
                             if dogru_mu:
-                                st.success("🎉 Harika! Doğru cevap! +10 puan")
+                                st.success(
+                                    "🎉 Harika! Doğru cevap! +10 puan"
+                                )
                             else:
                                 st.error("❌ Yanlış cevap.")
 
@@ -521,20 +527,19 @@ else:
 
                         profil = profil_getir()
 
-                        st.metric(
-                            "🏆 Güncel Puanın",
-                            profil["points"]
-                        )
+                        if profil:
+                            st.metric(
+                                "🏆 Güncel Puanın",
+                                profil["points"]
+                            )
 
-                    except Exception:
-                        st.error(
-                            "Cevap kaydedilemedi. "
-                            "İnternet bağlantını kontrol et."
-                        )
+                    except Exception as e:
+                        st.error("Cevap kaydedilemedi.")
+                        st.code(f"{type(e).__name__}: {str(e)[:400]}")
 
         st.divider()
         st.caption("LGS Akademi by Mert | İyi çalışmalar! 💙")
 
-    except Exception:
+    except Exception as e:
         st.error("Profil yüklenirken bir hata oluştu.")
-        st.info("Çıkış yapıp tekrar giriş yapmayı dene.")
+        st.code(f"{type(e).__name__}: {str(e)[:400]}")
