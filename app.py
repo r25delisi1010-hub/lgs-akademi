@@ -6,6 +6,8 @@ Supabase giriş, kayıt, profil, question_attempts ve record_answer RPC yapısı
 """
 
 import html
+import io
+import json
 import random
 from datetime import date
 
@@ -3353,20 +3355,18 @@ VISUAL_TYPE_LABELS = {
 }
 
 
-def render_question_visual(visual):
-    if not visual:
-        return
-
+@st.cache_data(show_spinner=False, max_entries=128)
+def _render_chart_png(visual_json):
+    visual = json.loads(visual_json)
     vtype = visual.get("type", "")
-    title = html.escape(str(visual.get("title", "")))
+    fig, ax = plt.subplots(figsize=(6.8, 3.0), dpi=120)
+    fig.patch.set_facecolor("#FFFFFF")
+    ax.set_facecolor("#F8FAFC")
 
-    if vtype == "bar_chart" and HAS_MATPLOTLIB:
+    if vtype == "bar_chart":
         labels = visual.get("labels", [])
         values = visual.get("values", [])
         color = visual.get("color", "#2563EB")
-        fig, ax = plt.subplots(figsize=(6.8, 3.1), dpi=130)
-        fig.patch.set_facecolor("#FFFFFF")
-        ax.set_facecolor("#F8FAFC")
         bars = ax.bar(labels, values, color=color, width=0.56, edgecolor="#0F172A", linewidth=0.4)
         ax.set_title(visual.get("title", ""), fontsize=11, fontweight="bold", color="#0F2547", pad=10)
         ax.set_xlabel(visual.get("xlabel", ""), fontsize=9, color="#334155")
@@ -3380,17 +3380,11 @@ def render_question_visual(visual):
         for bar, val in zip(bars, values):
             ax.text(bar.get_x() + bar.get_width() / 2, val + ymax * 0.03,
                     str(val), ha="center", va="bottom", fontsize=9, fontweight="bold", color="#0F2547")
-        plt.tight_layout()
-        st.pyplot(fig, use_container_width=False)
-        plt.close(fig)
 
-    elif vtype == "line_chart" and HAS_MATPLOTLIB:
+    elif vtype == "line_chart":
         labels = visual.get("labels", [])
         values = visual.get("values", [])
         color = visual.get("color", "#0EA5E9")
-        fig, ax = plt.subplots(figsize=(6.8, 3.1), dpi=130)
-        fig.patch.set_facecolor("#FFFFFF")
-        ax.set_facecolor("#F8FAFC")
         ax.plot(labels, values, marker="o", linewidth=2.6, markersize=8, color=color)
         ax.fill_between(range(len(labels)), values, color=color, alpha=0.10)
         ax.set_title(visual.get("title", ""), fontsize=11, fontweight="bold", color="#0F2547", pad=10)
@@ -3406,11 +3400,8 @@ def render_question_visual(visual):
         for i, val in enumerate(values):
             ax.text(i, val + span * 0.08, str(val), ha="center", fontsize=9,
                     fontweight="bold", color="#0F2547")
-        plt.tight_layout()
-        st.pyplot(fig, use_container_width=False)
-        plt.close(fig)
 
-    elif vtype == "grouped_bar" and HAS_MATPLOTLIB:
+    elif vtype == "grouped_bar":
         labels = visual.get("labels", [])
         s1 = visual.get("series1", [])
         s2 = visual.get("series2", [])
@@ -3418,9 +3409,6 @@ def render_question_visual(visual):
         n2 = visual.get("series2_name", "Grup 2")
         x = list(range(len(labels)))
         width = 0.35
-        fig, ax = plt.subplots(figsize=(6.8, 3.1), dpi=130)
-        fig.patch.set_facecolor("#FFFFFF")
-        ax.set_facecolor("#F8FAFC")
         b1 = ax.bar([i - width / 2 for i in x], s1, width, label=n1, color="#1654A4")
         b2 = ax.bar([i + width / 2 for i in x], s2, width, label=n2, color="#F59E0B")
         ax.set_title(visual.get("title", ""), fontsize=11, fontweight="bold", color="#0F2547", pad=10)
@@ -3438,9 +3426,24 @@ def render_question_visual(visual):
                 h = bar.get_height()
                 ax.text(bar.get_x() + bar.get_width() / 2, h + ymax * 0.03,
                         str(int(h)), ha="center", fontsize=9, fontweight="bold", color="#0F2547")
-        plt.tight_layout()
-        st.pyplot(fig, use_container_width=False)
-        plt.close(fig)
+
+    plt.tight_layout()
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=120, bbox_inches="tight")
+    plt.close(fig)
+    return buf.getvalue()
+
+
+def render_question_visual(visual):
+    if not visual:
+        return
+
+    vtype = visual.get("type", "")
+    title = html.escape(str(visual.get("title", "")))
+
+    if vtype in ("bar_chart", "line_chart", "grouped_bar") and HAS_MATPLOTLIB:
+        v_json = json.dumps(visual, ensure_ascii=False, sort_keys=True)
+        st.image(_render_chart_png(v_json), use_container_width=False)
 
     elif vtype == "table":
         headers_html = "".join(f"<th>{html.escape(str(h))}</th>" for h in visual.get("headers", []))
@@ -3768,21 +3771,33 @@ if not st.session_state.user_id:
 # 10. PROFİL VE İSTATİSTİK VERİLERİ (SUPABASE KORUNDU)
 # =========================================================
 
-profile = get_profile()
+def refresh_user_data():
+    st.session_state["cached_profile"] = get_profile()
+    try:
+        res = (
+            supabase.table("question_attempts")
+            .select("question_id,is_correct")
+            .eq("user_id", st.session_state.user_id)
+            .execute()
+        )
+        st.session_state["cached_attempts"] = res.data or []
+    except Exception:
+        st.session_state["cached_attempts"] = []
+    st.session_state["cached_user_id"] = st.session_state.user_id
+
+
+if (
+    "cached_profile" not in st.session_state
+    or "cached_attempts" not in st.session_state
+    or st.session_state.get("cached_user_id") != st.session_state.user_id
+):
+    refresh_user_data()
+
+profile = st.session_state.get("cached_profile") or {}
 username = html.escape(str(profile.get("username") or "Öğrenci"))
 points = int(profile.get("points") or 0)
 solved_count = int(profile.get("solved_count") or 0)
-
-try:
-    attempts_result = (
-        supabase.table("question_attempts")
-        .select("question_id,is_correct")
-        .eq("user_id", st.session_state.user_id)
-        .execute()
-    )
-    attempts = attempts_result.data or []
-except Exception:
-    attempts = []
+attempts = st.session_state.get("cached_attempts") or []
 
 correct_count = sum(1 for a in attempts if a.get("is_correct") is True)
 wrong_count = sum(1 for a in attempts if a.get("is_correct") is False)
@@ -3837,12 +3852,14 @@ def answer_question(topic, index, answer):
                 "already": False,
             }
             st.session_state.daily_count += 1
+            refresh_user_data()
             st.rerun()
         elif result.data is False:
             st.session_state.results[qid] = {
                 "correct": is_correct,
                 "already": True,
             }
+            refresh_user_data()
             st.rerun()
         else:
             st.error("Cevap kaydedilemedi. Tekrar dene.")
