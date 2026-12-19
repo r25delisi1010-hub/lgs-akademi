@@ -15,9 +15,9 @@ try:
         st.secrets["SUPABASE_URL"],
         st.secrets["SUPABASE_KEY"]
     )
-except Exception:
-    st.error("Supabase bağlantısı kurulamadı. Secrets ayarlarını kontrol et.")
-    st.stop()
+except Exception as e:
+    st.error("Kayıt başarısız!")
+    st.code(str(e)[:500])
 
 # ---------------- SORU BANKASI ----------------
 
