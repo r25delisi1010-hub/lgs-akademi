@@ -39,7 +39,6 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 html, body, [class*="css"] {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -3434,6 +3433,67 @@ def _render_chart_png(visual_json):
     return buf.getvalue()
 
 
+@st.cache_data(show_spinner=False, max_entries=32)
+def _render_home_progress_png(names_tuple, pcts_tuple):
+    fig, ax = plt.subplots(figsize=(10.2, 3.0), dpi=115)
+    fig.patch.set_facecolor("#FFFFFF")
+    ax.set_facecolor("#F8FAFC")
+    bars = ax.bar(list(names_tuple), list(pcts_tuple), color="#1654A4", width=0.58)
+    ax.set_ylim(0, 115)
+    ax.set_ylabel("Tamamlama (%)", fontsize=9)
+    ax.set_title("8 Konuda Soru Çözüm İlerlemen (%)", fontsize=11, fontweight="bold", color="#0F2547")
+    ax.grid(axis="y", linestyle="--", alpha=0.45)
+    ax.set_axisbelow(True)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    plt.xticks(rotation=15, ha="right", fontsize=8)
+    for bar, pct in zip(bars, pcts_tuple):
+        ax.text(bar.get_x() + bar.get_width() / 2, pct + 3, f"%{pct}",
+                ha="center", fontsize=8.5, fontweight="bold", color="#0F2547")
+    plt.tight_layout()
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=115, bbox_inches="tight")
+    plt.close(fig)
+    return buf.getvalue()
+
+
+@st.cache_data(show_spinner=False, max_entries=32)
+def _render_pie_png(correct_count, wrong_count):
+    fig, ax = plt.subplots(figsize=(4.4, 3.0), dpi=115)
+    ax.pie(
+        [correct_count, wrong_count],
+        labels=["Doğru", "Yanlış"],
+        colors=["#10B981", "#EF4444"],
+        autopct="%1.0f%%",
+        startangle=90,
+        wedgeprops={"edgecolor": "white", "linewidth": 2},
+    )
+    ax.set_title("Genel Doğru/Yanlış", fontsize=11, fontweight="bold")
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=115, bbox_inches="tight")
+    plt.close(fig)
+    return buf.getvalue()
+
+
+@st.cache_data(show_spinner=False, max_entries=32)
+def _render_topic_stats_png(labels_tuple, cors_tuple, wrgs_tuple):
+    x = list(range(len(labels_tuple)))
+    w = 0.36
+    fig, ax = plt.subplots(figsize=(7.2, 3.2), dpi=115)
+    ax.bar([i - w / 2 for i in x], list(cors_tuple), w, label="Doğru", color="#10B981")
+    ax.bar([i + w / 2 for i in x], list(wrgs_tuple), w, label="Yanlış", color="#EF4444")
+    ax.set_xticks(x)
+    ax.set_xticklabels(list(labels_tuple), rotation=20, ha="right", fontsize=8)
+    ax.legend(frameon=False)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    plt.tight_layout()
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=115, bbox_inches="tight")
+    plt.close(fig)
+    return buf.getvalue()
+
+
 def render_question_visual(visual):
     if not visual:
         return
@@ -3929,16 +3989,17 @@ with st.sidebar:
 
     st.divider()
 
+    def _cb_nav_change():
+        st.session_state.page = st.session_state.main_navigation
+
     current_idx = MENU_ITEMS.index(st.session_state.page)
-    selected_menu = st.radio(
+    st.radio(
         "MENÜ",
         MENU_ITEMS,
         index=current_idx,
         key="main_navigation",
+        on_change=_cb_nav_change,
     )
-    if selected_menu != st.session_state.page:
-        st.session_state.page = selected_menu
-        st.rerun()
 
     st.divider()
     st.caption("“Hayatta en hakiki mürşit ilimdir.”")
@@ -4018,25 +4079,11 @@ if page == "Ana Sayfa":
         topic_pcts.append(round(t_done / len(t_ids) * 100))
 
     if HAS_MATPLOTLIB:
-        fig, ax = plt.subplots(figsize=(10.5, 3.2), dpi=130)
-        fig.patch.set_facecolor("#FFFFFF")
-        ax.set_facecolor("#F8FAFC")
-        short_names = [t.replace("'nin Yazımı", "").replace("'nın Yazımı", "").replace("Ekinin Yazımı", "").replace("Kullanımı", "").strip() for t in topic_names]
-        bars = ax.bar(short_names, topic_pcts, color="#1654A4", width=0.58)
-        ax.set_ylim(0, 115)
-        ax.set_ylabel("Tamamlama (%)", fontsize=9)
-        ax.set_title("8 Konuda Soru Çözüm İlerlemen (%)", fontsize=11, fontweight="bold", color="#0F2547")
-        ax.grid(axis="y", linestyle="--", alpha=0.45)
-        ax.set_axisbelow(True)
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
-        plt.xticks(rotation=15, ha="right", fontsize=8)
-        for bar, pct in zip(bars, topic_pcts):
-            ax.text(bar.get_x() + bar.get_width() / 2, pct + 3, f"%{pct}",
-                    ha="center", fontsize=8.5, fontweight="bold", color="#0F2547")
-        plt.tight_layout()
-        st.pyplot(fig, use_container_width=True)
-        plt.close(fig)
+        short_names = tuple(
+            t.replace("'nin Yazımı", "").replace("'nın Yazımı", "").replace("Ekinin Yazımı", "").replace("Kullanımı", "").strip()
+            for t in topic_names
+        )
+        st.image(_render_home_progress_png(short_names, tuple(topic_pcts)), use_container_width=True)
     else:
         st.bar_chart({t: p for t, p in zip(topic_names, topic_pcts)})
 
@@ -4389,18 +4436,7 @@ elif page == "İstatistikler":
     with g1:
         st.subheader("Doğru / Yanlış Dağılımı")
         if HAS_MATPLOTLIB and (correct_count + wrong_count) > 0:
-            fig, ax = plt.subplots(figsize=(4.4, 3.2), dpi=130)
-            ax.pie(
-                [correct_count, wrong_count],
-                labels=["Doğru", "Yanlış"],
-                colors=["#10B981", "#EF4444"],
-                autopct="%1.0f%%",
-                startangle=90,
-                wedgeprops={"edgecolor": "white", "linewidth": 2},
-            )
-            ax.set_title("Genel Doğru/Yanlış", fontsize=11, fontweight="bold")
-            st.pyplot(fig, use_container_width=True)
-            plt.close(fig)
+            st.image(_render_pie_png(correct_count, wrong_count), use_container_width=True)
         else:
             st.bar_chart({"Soru Sayısı": {"Doğru": correct_count, "Yanlış": wrong_count}})
 
@@ -4423,22 +4459,10 @@ elif page == "İstatistikler":
     with g2:
         st.subheader("Konu Bazlı Doğru ve Yanlış")
         if HAS_MATPLOTLIB:
-            labels = [s["Konu"].replace("'nin Yazımı", "").replace("'nın Yazımı", "").replace("Ekinin Yazımı", "").strip() for s in topic_stats]
-            cors = [s["Doğru"] for s in topic_stats]
-            wrgs = [s["Yanlış"] for s in topic_stats]
-            x = list(range(len(labels)))
-            w = 0.36
-            fig, ax = plt.subplots(figsize=(7.2, 3.4), dpi=130)
-            ax.bar([i - w / 2 for i in x], cors, w, label="Doğru", color="#10B981")
-            ax.bar([i + w / 2 for i in x], wrgs, w, label="Yanlış", color="#EF4444")
-            ax.set_xticks(x)
-            ax.set_xticklabels(labels, rotation=20, ha="right", fontsize=8)
-            ax.legend(frameon=False)
-            ax.spines["top"].set_visible(False)
-            ax.spines["right"].set_visible(False)
-            plt.tight_layout()
-            st.pyplot(fig, use_container_width=True)
-            plt.close(fig)
+            labels = tuple(s["Konu"].replace("'nin Yazımı", "").replace("'nın Yazımı", "").replace("Ekinin Yazımı", "").strip() for s in topic_stats)
+            cors = tuple(s["Doğru"] for s in topic_stats)
+            wrgs = tuple(s["Yanlış"] for s in topic_stats)
+            st.image(_render_topic_stats_png(labels, cors, wrgs), use_container_width=True)
 
     st.subheader("Konu Bazlı Başarı Yüzdeleri")
     for s in topic_stats:
